@@ -98,7 +98,6 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    /* Hide ALL native browser number input spinners globally */
     input[type="number"]::-webkit-inner-spin-button,
     input[type="number"]::-webkit-outer-spin-button {
       -webkit-appearance: none;
@@ -140,7 +139,6 @@
       to   { clip-path: circle(160vmax at var(--tx, 50%) var(--ty, 50%)); }
     }
 
-    /* Ambient Mesh Glow */
     .ambient-backdrop {
       position: fixed;
       inset: 0;
@@ -151,7 +149,6 @@
         radial-gradient(circle at 85% 95%, rgba(var(--accent-rgb), 0.09), transparent 48%);
     }
 
-    /* App Shell Layout (Compact 100dvh Viewport with Internal Scroll) */
     .app-shell {
       position: relative;
       z-index: 1;
@@ -177,7 +174,6 @@
       }
     }
 
-    /* Frosted Glass Chrome (Top Header & Bottom Dock) */
     .glass-chrome {
       background: var(--bg-elevated);
       backdrop-filter: blur(18px);
@@ -187,7 +183,6 @@
       transform: translateZ(0);
     }
 
-    /* Lightweight Layered Glass Cards */
     .glass-card {
       background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
@@ -220,7 +215,6 @@
       box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.22);
     }
 
-    /* Circular Glass Stepper Button (- / +) */
     .stepper-btn {
       width: 34px;
       height: 34px;
@@ -272,7 +266,6 @@
       transform: scale(0.96);
     }
 
-    /* Tab Panels */
     .tab-panel {
       display: none;
       opacity: 0;
@@ -286,7 +279,6 @@
       to { opacity: 1; transform: translate3d(0, 0, 0); }
     }
 
-    /* Horizontal Shelf Snap Scrolling */
     .shelf-row {
       display: flex;
       gap: 10px;
@@ -305,7 +297,6 @@
       }
     }
 
-    /* Frosted Glass Bottom Sheet / Modal */
     .sheet-backdrop {
       opacity: 0;
       pointer-events: none;
@@ -331,7 +322,6 @@
       opacity: 1;
     }
 
-    /* Top Toast Notification Pill */
     #toast-pill {
       position: fixed;
       top: 14px;
@@ -376,7 +366,6 @@
     <header class="px-3 md:px-5 pt-2.5 shrink-0 z-30">
       <div class="glass-chrome rounded-2xl px-3.5 sm:px-5 py-2.5 flex items-center justify-between gap-2">
         
-        <!-- Brand Title: Strictly "APEX" -->
         <button type="button" onclick="handleTabClick('dashboard')" class="pressable flex items-center gap-2.5 text-left">
           <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl pill-active flex items-center justify-center shrink-0">
             <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
@@ -397,14 +386,12 @@
 
         <!-- Right Controls: Cloud Sync Pill + 4 Telegram Radial Theme Dots -->
         <div class="flex items-center gap-2">
-          <!-- Live Cloud Sync Status Pill -->
           <button type="button" onclick="openCloudSyncModal()" id="header-cloud-pill" class="pressable px-2.5 py-1.5 rounded-full border flex items-center gap-1.5 text-[11px] font-extrabold" style="border-color: var(--border-subtle); background: var(--bg-input);">
             <span id="header-cloud-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
             <span id="header-cloud-avatar" class="hidden w-4 h-4 rounded-full pill-active text-[9px] font-black items-center justify-center shrink-0">AX</span>
             <span id="header-cloud-text" class="truncate max-w-[74px] sm:max-w-[100px]">Local</span>
           </button>
 
-          <!-- 4 Telegram Radial Theme Dots (Obsidian, Sapphire, Emerald, Crimson) -->
           <div class="flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 rounded-full border" style="border-color: var(--border-subtle); background: var(--bg-input);">
             <button type="button" onclick="changeTheme('obsidian', event)" data-theme-dot="obsidian" title="Obsidian" aria-label="Obsidian Theme" class="theme-swatch pressable w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-slate-900 border border-sky-400 ring-2 ring-sky-400 scale-110"></button>
             <button type="button" onclick="changeTheme('cobalt', event)" data-theme-dot="cobalt" title="Sapphire" aria-label="Sapphire Theme" class="theme-swatch pressable w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-blue-500 opacity-75 hover:opacity-100"></button>
@@ -434,7 +421,6 @@
                 <h1 class="text-xl sm:text-2xl font-extrabold mt-0.5">Calories & Macros</h1>
               </div>
 
-              <!-- Date Switcher Pill -->
               <div class="flex items-center gap-1.5 px-2 py-1 rounded-full border" style="border-color: var(--border-subtle); background: var(--bg-input);">
                 <button type="button" onclick="shiftLogDate(-1)" class="stepper-btn !w-7 !h-7 text-xs" aria-label="Previous Day">‹</button>
                 <button type="button" onclick="resetLogDateToday()" id="log-date-label" class="pressable px-2 text-xs font-extrabold tabular-nums">Today</button>
@@ -442,9 +428,7 @@
               </div>
             </div>
 
-            <!-- Dual Radial Progress Rings -->
             <div class="grid grid-cols-2 gap-3 sm:gap-5">
-              <!-- Calories Ring -->
               <div class="glass-card rounded-2xl p-3.5 sm:p-4 flex flex-col items-center text-center">
                 <div class="relative w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center">
                   <svg class="w-full h-full" viewBox="0 0 128 128">
@@ -460,7 +444,6 @@
                 <div id="kcal-rem" class="tabular-nums text-[11px] font-bold mt-0.5" style="color: var(--accent);">2650 kcal left</div>
               </div>
 
-              <!-- Protein Ring -->
               <div class="glass-card rounded-2xl p-3.5 sm:p-4 flex flex-col items-center text-center">
                 <div class="relative w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center">
                   <svg class="w-full h-full" viewBox="0 0 128 128">
@@ -477,7 +460,6 @@
               </div>
             </div>
 
-            <!-- Carbs & Fats Progress Bars -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div class="glass-card rounded-2xl p-3 space-y-1.5">
                 <div class="flex items-center justify-between text-xs font-extrabold">
@@ -501,7 +483,7 @@
             </div>
           </div>
 
-          <!-- Right 5 Cols: Macro Target Calculator (Custom Steppers + Bottom Sheet Picker) -->
+          <!-- Right 5 Cols: Macro Target Calculator -->
           <div class="lg:col-span-5 glass-card rounded-3xl p-4 sm:p-6 flex flex-col justify-between gap-3.5">
             <div class="flex items-center justify-between gap-2">
               <div>
@@ -509,21 +491,18 @@
                 <h2 class="text-lg sm:text-xl font-extrabold mt-0.5">Target Calculator</h2>
               </div>
 
-              <!-- Sex Segmented Control -->
               <div class="flex items-center gap-1 p-1 rounded-xl border" style="border-color: var(--border-subtle); background: var(--bg-input);">
                 <button type="button" onclick="setProfileSex('male')" data-sex="male" class="sex-pill pressable px-2.5 py-1 rounded-lg text-[11px] font-extrabold pill-active">Male</button>
                 <button type="button" onclick="setProfileSex('female')" data-sex="female" class="sex-pill pressable px-2.5 py-1 rounded-lg text-[11px] font-bold" style="color: var(--text-secondary);">Female</button>
               </div>
             </div>
 
-            <!-- Goal Segmented Control -->
             <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl border" style="border-color: var(--border-subtle); background: var(--bg-input);">
               <button type="button" onclick="setProfileGoal('cut')" data-goal="cut" class="goal-pill pressable py-1.5 rounded-xl text-xs font-bold" style="color: var(--text-secondary);">Cut (−450)</button>
               <button type="button" onclick="setProfileGoal('maintain')" data-goal="maintain" class="goal-pill pressable py-1.5 rounded-xl text-xs font-bold" style="color: var(--text-secondary);">Maintain</button>
               <button type="button" onclick="setProfileGoal('bulk')" data-goal="bulk" class="goal-pill pressable py-1.5 rounded-xl text-xs font-extrabold pill-active">Lean Bulk</button>
             </div>
 
-            <!-- Weight / Height / Age Custom - / + Steppers -->
             <div class="grid grid-cols-3 gap-2">
               <div class="glass-card rounded-2xl p-2.5 text-center">
                 <div class="text-[10px] font-bold uppercase mb-1" style="color: var(--text-secondary);">Weight (kg)</div>
@@ -553,7 +532,6 @@
               </div>
             </div>
 
-            <!-- Custom Glass Activity Level Trigger (Zero Native <select>) -->
             <button type="button" onclick="openActivityPicker()" class="glass-input pressable w-full rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-left">
               <div>
                 <div class="text-[10px] font-bold uppercase" style="color: var(--text-secondary);">Activity Multiplier</div>
@@ -562,7 +540,6 @@
               <span class="text-xs font-extrabold px-2 py-1 rounded-lg pill-soft">Change</span>
             </button>
 
-            <!-- Computed Target Preview Strip -->
             <div class="grid grid-cols-4 gap-1.5 text-center tabular-nums">
               <div class="glass-card rounded-xl py-2">
                 <div id="prev-kcal" class="text-xs sm:text-sm font-extrabold">2650</div>
@@ -611,7 +588,6 @@
       <!-- ================================================================= -->
       <section id="panel-catalog" class="tab-panel space-y-3.5">
         
-        <!-- Compact Search & Store Filter Bar -->
         <div class="glass-card rounded-3xl p-3.5 sm:p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -619,24 +595,21 @@
               <h2 class="text-lg sm:text-xl font-extrabold mt-0.5">Russian Food Pantry</h2>
             </div>
 
-            <!-- Grid vs Horizontal Shelf Toggle -->
             <div class="flex items-center gap-1 p-1 rounded-xl border" style="border-color: var(--border-subtle); background: var(--bg-input);">
               <button type="button" onclick="setCatalogViewMode('grid')" data-cat-view="grid" class="cat-view-pill pressable px-2.5 py-1 rounded-lg text-[11px] font-extrabold pill-active">2-Col Grid</button>
               <button type="button" onclick="setCatalogViewMode('shelf')" data-cat-view="shelf" class="cat-view-pill pressable px-2.5 py-1 rounded-lg text-[11px] font-bold" style="color: var(--text-secondary);">Store Shelf</button>
             </div>
           </div>
 
-          <!-- Search Input + Live Russia OpenFoodFacts Button -->
           <div class="flex items-center gap-2">
-            <input id="catalog-search" type="search" placeholder="Search tvorog, chicken, milk, Rostic's, Whopper..." oninput="onCatalogSearchInput()" class="glass-input flex-1 rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold" />
+            <input id="catalog-search" type="search" placeholder="Search tvorog, Lay's, chicken, Rostic's, Whopper..." oninput="onCatalogSearchInput()" class="glass-input flex-1 rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold" />
             <button type="button" onclick="runLiveRussiaSearch()" class="pressable pill-soft px-3.5 py-2.5 rounded-2xl text-xs font-extrabold shrink-0">
               Russia DB
             </button>
           </div>
 
-          <!-- Store Filter Pills -->
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-            <button type="button" onclick="selectStoreFilter('All')" data-store="All" class="store-pill pressable shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold pill-active">All (40)</button>
+            <button type="button" onclick="selectStoreFilter('All')" data-store="All" class="store-pill pressable shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold pill-active">All (42)</button>
             <button type="button" onclick="selectStoreFilter('My Saved')" data-store="My Saved" class="store-pill pressable shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">My Saved</button>
             <button type="button" onclick="selectStoreFilter('Magnit')" data-store="Magnit" class="store-pill pressable shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">Magnit</button>
             <button type="button" onclick="selectStoreFilter('Pyaterochka')" data-store="Pyaterochka" class="store-pill pressable shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">Pyaterochka</button>
@@ -648,7 +621,6 @@
           </div>
         </div>
 
-        <!-- Live OpenFoodFacts Russia Search Results -->
         <div id="live-russia-box" class="hidden glass-card rounded-3xl p-3.5 sm:p-4 space-y-2.5">
           <div class="flex items-center justify-between">
             <span id="live-russia-status" class="text-xs font-extrabold" style="color: var(--accent);">Searching OpenFoodFacts Russia...</span>
@@ -657,30 +629,29 @@
           <div id="live-russia-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5"></div>
         </div>
 
-        <!-- Main Pantry Products Container -->
         <div id="catalog-items-container"></div>
 
       </section>
 
       <!-- ================================================================= -->
-      <!-- TAB 3: AI + OCR NUTRITION LABEL SCANNER (RUS + ENG GITHUB READY)  -->
+      <!-- TAB 3: RUSSIAN + ENGLISH LABEL OCR & BARCODE SCANNER              -->
       <!-- ================================================================= -->
       <section id="panel-scan" class="tab-panel space-y-4">
         
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
           
-          <!-- Left 5 Cols: Camera / Photo Upload + 1-Tap Russian Milk Demo -->
+          <!-- Left 5 Cols: Camera Label OCR + Barcode Lookup -->
           <div class="lg:col-span-5 glass-card rounded-3xl p-4 sm:p-6 flex flex-col justify-between gap-4">
             <div>
-              <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--accent);">Russian & English Label OCR</span>
-              <h2 class="text-xl font-extrabold mt-0.5">Nutrition Label Scanner</h2>
+              <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--accent);">Cyrillic & English Label + Barcode</span>
+              <h2 class="text-xl font-extrabold mt-0.5">Product Label Scanner</h2>
               <p class="text-xs mt-1 leading-relaxed" style="color: var(--text-secondary);">
-                Snap or upload any product label in <span class="font-semibold">Russian (Белки / Жиры / Углеводы / ккал)</span> or <span class="font-semibold">English</span>. Works directly in your browser and converts kJ to kcal automatically.
+                Snap the nutrition table or <span class="font-semibold">«В 30 г»</span> front box (e.g. Lay's, Savushkin, Prostokvashino) or look up any Russian barcode <code class="font-mono">460...</code>.
               </p>
             </div>
 
             <!-- Image Preview Zone -->
-            <div class="relative rounded-2xl overflow-hidden border border-dashed flex flex-col items-center justify-center min-h-[190px] p-4 text-center" style="border-color: var(--border-highlight); background: var(--bg-input);">
+            <div class="relative rounded-2xl overflow-hidden border border-dashed flex flex-col items-center justify-center min-h-[185px] p-4 text-center" style="border-color: var(--border-highlight); background: var(--bg-input);">
               <img id="scan-preview-img" src="" alt="Nutrition Label Preview" class="hidden w-full max-h-52 object-contain rounded-xl" />
               <div id="scan-placeholder" class="space-y-2">
                 <div class="w-12 h-12 rounded-2xl pill-soft mx-auto flex items-center justify-center">
@@ -689,22 +660,22 @@
                     <circle cx="12" cy="13" r="3"/>
                   </svg>
                 </div>
-                <div class="text-xs font-extrabold">Tap below to snap label or test demo</div>
-                <div class="text-[11px]" style="color: var(--text-secondary);">Supports Cyrillic (RU) & English nutrition tables</div>
+                <div class="text-xs font-extrabold">Tap below to snap label or barcode</div>
+                <div class="text-[11px]" style="color: var(--text-secondary);">Supports «В 30 г» serving boxes, «на 100 г» tables & 460... barcodes</div>
               </div>
 
               <!-- Loading Overlay -->
               <div id="scan-loading-overlay" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center gap-2.5 p-4">
                 <div class="w-8 h-8 rounded-full border-2 border-t-transparent animate-spin" style="border-color: var(--accent); border-top-color: transparent;"></div>
-                <span id="scan-loading-text" class="text-xs font-extrabold" style="color: var(--accent);">Reading Russian & English Label...</span>
-                <div class="w-40 h-1.5 rounded-full overflow-hidden bg-white/15">
+                <span id="scan-loading-text" class="text-xs font-extrabold" style="color: var(--accent);">Enhancing Label Contrast...</span>
+                <div class="w-44 h-1.5 rounded-full overflow-hidden bg-white/15">
                   <div id="scan-loading-bar" class="h-full rounded-full transition-all duration-200" style="width: 15%; background: var(--accent);"></div>
                 </div>
               </div>
             </div>
 
-            <!-- Action Buttons -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <!-- Camera & Demo Buttons -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <label class="pressable pill-active py-3 px-4 rounded-2xl text-xs font-extrabold text-center cursor-pointer flex items-center justify-center gap-2">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
@@ -714,9 +685,25 @@
                 <input id="scan-file-input" type="file" accept="image/*" capture="environment" onchange="handleScanImageUpload(event)" class="hidden" />
               </label>
 
-              <button type="button" onclick="runDemoRussianMilkScan()" class="pressable pill-soft py-3 px-4 rounded-2xl text-xs font-extrabold">
-                Demo: Scan Russian Milk 2.5%
+              <button type="button" onclick="runDemoLays30gScan()" class="pressable pill-soft py-3 px-4 rounded-2xl text-xs font-extrabold">
+                Demo: Lay's «В 30 г» Box
               </button>
+            </div>
+
+            <!-- Instant Russian Barcode Lookup (460...) -->
+            <div class="glass-card rounded-2xl p-2.5 flex items-center gap-2">
+              <input id="scan-barcode-input" type="text" inputmode="numeric" placeholder="Barcode e.g. 4607065583015" class="glass-input tabular-nums flex-1 rounded-xl px-3 py-2 text-xs font-bold" />
+              <button type="button" onclick="lookupRussianBarcode()" class="pressable pill-soft px-3 py-2 rounded-xl text-xs font-extrabold shrink-0">
+                Lookup Barcode
+              </button>
+            </div>
+
+            <!-- Raw OCR Inspector Toggle -->
+            <div id="ocr-raw-wrapper" class="hidden space-y-1.5">
+              <button type="button" onclick="toggleRawOcrBox()" class="text-[11px] font-extrabold underline" style="color: var(--text-secondary);">
+                Show / Hide Read Label Text
+              </button>
+              <pre id="ocr-raw-text" class="hidden glass-input rounded-xl p-2.5 text-[10px] font-mono whitespace-pre-wrap max-h-28 overflow-y-auto" style="color: var(--text-secondary);"></pre>
             </div>
           </div>
 
@@ -741,11 +728,11 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div class="sm:col-span-2">
                 <label class="block text-[10px] font-bold uppercase mb-1" style="color: var(--text-secondary);">Product Name</label>
-                <input id="scan-prod-name" type="text" placeholder="e.g. Savushkin Tvorog 5% or Milk 2.5%" class="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold" />
+                <input id="scan-prod-name" type="text" placeholder="e.g. Lay's Chips or Savushkin Tvorog" class="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold" />
               </div>
               <div>
                 <label class="block text-[10px] font-bold uppercase mb-1" style="color: var(--text-secondary);">Pack Size (g/ml)</label>
-                <input id="scan-pack-size" type="number" inputmode="numeric" value="100" oninput="onPackSizeChanged()" class="glass-input tabular-nums w-full rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-extrabold" />
+                <input id="scan-pack-size" type="number" inputmode="numeric" value="140" oninput="onPackSizeChanged()" class="glass-input tabular-nums w-full rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-extrabold" />
               </div>
             </div>
 
@@ -754,9 +741,9 @@
               <div id="box-scan-kcal" class="glass-card rounded-2xl p-3">
                 <div class="text-[10px] font-bold uppercase mb-1.5" style="color: var(--accent);">Calories / 100g</div>
                 <div class="flex items-center justify-between gap-1">
-                  <button type="button" onclick="stepScanMacro('scan-kcal-100', -5)" class="stepper-btn !w-7 !h-7 text-sm">−</button>
+                  <button type="button" onclick="stepScanMacro('scan-kcal-100', -10)" class="stepper-btn !w-7 !h-7 text-sm">−</button>
                   <input id="scan-kcal-100" type="number" inputmode="decimal" value="0" oninput="onScanMacroEdited()" class="tabular-nums w-full text-center bg-transparent text-sm sm:text-base font-extrabold focus:outline-none" />
-                  <button type="button" onclick="stepScanMacro('scan-kcal-100', 5)" class="stepper-btn !w-7 !h-7 text-sm">+</button>
+                  <button type="button" onclick="stepScanMacro('scan-kcal-100', 10)" class="stepper-btn !w-7 !h-7 text-sm">+</button>
                 </div>
               </div>
 
@@ -788,24 +775,24 @@
               </div>
             </div>
 
-            <!-- Portion Multiplier Bar (Fixed Interactive Presets & Readout) -->
+            <!-- Portion Multiplier Bar (Includes 30g Serving + 100g + 200g + 250ml + Full Pack) -->
             <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-[10px] font-extrabold uppercase tracking-wider" style="color: var(--text-secondary);">Portion Amount (g / ml)</span>
                 <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" onclick="setScanPortionAmount(30, '30')" data-portion-preset="30" class="scan-portion-pill pressable px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">30g</button>
                   <button type="button" onclick="setScanPortionAmount(100, '100')" data-portion-preset="100" class="scan-portion-pill pressable px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold pill-active">100g/ml</button>
                   <button type="button" onclick="setScanPortionAmount(200, '200')" data-portion-preset="200" class="scan-portion-pill pressable px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">200g</button>
                   <button type="button" onclick="setScanPortionAmount(250, '250')" data-portion-preset="250" class="scan-portion-pill pressable px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">250ml</button>
-                  <button type="button" onclick="setScanPortionAmount(500, '500')" data-portion-preset="500" class="scan-portion-pill pressable px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">500ml</button>
                   <button type="button" onclick="setScanPortionToPack()" data-portion-preset="pack" id="btn-portion-pack" class="scan-portion-pill pressable px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">Full Pack</button>
                 </div>
               </div>
 
               <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2">
-                  <button type="button" onclick="stepScanPortion(-25)" class="stepper-btn">−</button>
+                  <button type="button" onclick="stepScanPortion(-10)" class="stepper-btn">−</button>
                   <input id="scan-portion-amount" type="number" inputmode="decimal" value="100" oninput="onManualPortionInput()" class="glass-input tabular-nums w-24 text-center rounded-xl py-2 text-sm font-extrabold" />
-                  <button type="button" onclick="stepScanPortion(25)" class="stepper-btn">+</button>
+                  <button type="button" onclick="stepScanPortion(10)" class="stepper-btn">+</button>
                 </div>
 
                 <div id="scan-portion-readout-box" class="tabular-nums text-right text-xs sm:text-sm font-extrabold transition-transform duration-200">
@@ -844,7 +831,6 @@
               <h2 class="text-xl font-extrabold mt-0.5">Weekly Workouts</h2>
             </div>
 
-            <!-- Split Selector Custom Pills -->
             <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
               <button type="button" onclick="selectSplit('ppl')" data-split="ppl" class="split-pill pressable shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold pill-active">Push / Pull / Legs</button>
               <button type="button" onclick="selectSplit('ul')" data-split="ul" class="split-pill pressable shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">Upper / Lower</button>
@@ -853,10 +839,8 @@
             </div>
           </div>
 
-          <!-- Mon-Sun Day Selector -->
           <div id="week-days-bar" class="grid grid-cols-7 gap-1.5 sm:gap-2"></div>
 
-          <!-- Active Session Summary Bar -->
           <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
             <div>
               <div id="workout-day-title" class="text-[10px] font-extrabold uppercase tracking-wider" style="color: var(--accent-2);">MONDAY</div>
@@ -871,7 +855,6 @@
           </div>
         </div>
 
-        <!-- Exercise Cards Grid -->
         <div id="exercises-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
 
       </section>
@@ -901,7 +884,6 @@
               </div>
             </div>
 
-            <!-- Working 60s / 90s / 120s / 180s Preset Pills -->
             <div class="grid grid-cols-4 gap-1.5 w-full">
               <button type="button" onclick="setRestPreset(60)" data-sec="60" class="rest-preset pressable py-2 rounded-xl text-xs font-extrabold tabular-nums border" style="border-color: var(--border-subtle); color: var(--text-secondary);">60s</button>
               <button type="button" onclick="setRestPreset(90)" data-sec="90" class="rest-preset pressable py-2 rounded-xl text-xs font-extrabold tabular-nums pill-active">90s</button>
@@ -909,7 +891,6 @@
               <button type="button" onclick="setRestPreset(180)" data-sec="180" class="rest-preset pressable py-2 rounded-xl text-xs font-extrabold tabular-nums border" style="border-color: var(--border-subtle); color: var(--text-secondary);">180s</button>
             </div>
 
-            <!-- Controls -->
             <div class="flex items-center gap-2 w-full">
               <button type="button" onclick="adjustRestSeconds(-15)" class="stepper-btn !w-10 !h-10 text-xs">−15</button>
               <button type="button" id="timer-toggle-btn" onclick="toggleRestTimer()" class="pressable pill-active flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold">Start</button>
@@ -1028,7 +1009,7 @@
 
     </main>
 
-    <!-- Fixed Mobile Frosted-Glass Bottom Navigation Dock (5 Tabs: Fuel, Pantry, Scan, Train, Tools) -->
+    <!-- Fixed Mobile Frosted-Glass Bottom Navigation Dock (5 Tabs) -->
     <nav class="md:hidden fixed inset-x-3 safe-bottom-dock z-30 glass-chrome rounded-2xl p-1 flex items-center justify-between gap-1" aria-label="Mobile Navigation">
       <button type="button" onclick="handleTabClick('dashboard')" data-tab="dashboard" class="nav-tab pressable flex-1 py-2 rounded-xl text-[11px] font-extrabold pill-active">Fuel</button>
       <button type="button" onclick="handleTabClick('catalog')" data-tab="catalog" class="nav-tab pressable flex-1 py-2 rounded-xl text-[11px] font-bold" style="color: var(--text-secondary);">Pantry</button>
@@ -1056,26 +1037,23 @@
         <button type="button" onclick="closeSheet('sheet-product-log')" class="stepper-btn !w-8 !h-8 text-xs">✕</button>
       </div>
 
-      <!-- Quick-Tap Preset Chips -->
       <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" onclick="setModalGrams(30)" class="pressable px-2.5 py-1.5 rounded-xl text-xs font-mono font-bold border" style="border-color: var(--border-subtle);">30g</button>
         <button type="button" onclick="setModalGrams(100)" class="pressable px-2.5 py-1.5 rounded-xl text-xs font-mono font-bold border" style="border-color: var(--border-subtle);">100g</button>
         <button type="button" onclick="setModalGrams(150)" class="pressable px-2.5 py-1.5 rounded-xl text-xs font-mono font-bold border" style="border-color: var(--border-subtle);">150g</button>
-        <button type="button" onclick="setModalGrams(200)" class="pressable px-2.5 py-1.5 rounded-xl text-xs font-mono font-bold border" style="border-color: var(--border-subtle);">200g</button>
         <button type="button" onclick="setModalGrams(250)" class="pressable px-2.5 py-1.5 rounded-xl text-xs font-mono font-bold border" style="border-color: var(--border-subtle);">250ml</button>
         <button type="button" id="modal-pack-chip" onclick="setModalPackGrams()" class="pressable px-2.5 py-1.5 rounded-xl text-xs font-mono font-bold pill-soft">1 Pack</button>
       </div>
 
-      <!-- Custom Circular - / + Portion Stepper -->
       <div class="glass-card rounded-2xl p-3 flex items-center justify-between gap-3">
         <span class="text-xs font-extrabold uppercase" style="color: var(--text-secondary);">Portion (g / ml)</span>
         <div class="flex items-center gap-2.5">
-          <button type="button" onclick="stepModalGrams(-25)" class="stepper-btn">−</button>
+          <button type="button" onclick="stepModalGrams(-15)" class="stepper-btn">−</button>
           <input id="modal-grams-input" type="number" inputmode="decimal" value="180" oninput="updateModalMacroPreview()" class="glass-input tabular-nums w-24 text-center rounded-xl py-2 text-base font-extrabold" />
-          <button type="button" onclick="stepModalGrams(25)" class="stepper-btn">+</button>
+          <button type="button" onclick="stepModalGrams(15)" class="stepper-btn">+</button>
         </div>
       </div>
 
-      <!-- Calculated Macros Strip -->
       <div class="grid grid-cols-4 gap-2 text-center tabular-nums">
         <div class="glass-card rounded-xl py-2">
           <div id="modal-prev-kcal" class="text-sm font-extrabold">0</div>
@@ -1153,7 +1131,6 @@
         <button type="button" onclick="closeSheet('sheet-firebase')" class="stepper-btn !w-8 !h-8 text-xs">✕</button>
       </div>
 
-      <!-- Status Banner -->
       <div class="glass-card rounded-2xl p-3 flex items-center justify-between gap-2">
         <div class="min-w-0">
           <div id="fb-modal-status-title" class="text-xs font-extrabold truncate">Firebase Connected (apex-20dd4)</div>
@@ -1162,7 +1139,6 @@
         <span id="fb-modal-sync-pill" class="px-2.5 py-1 rounded-full text-[10px] font-mono font-extrabold border shrink-0" style="border-color: var(--border-subtle);">Ready</span>
       </div>
 
-      <!-- Signed-In Account Panel -->
       <div id="fb-signed-in-panel" class="hidden space-y-2.5">
         <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
           <div class="flex items-center gap-2.5 min-w-0">
@@ -1181,7 +1157,6 @@
         </div>
       </div>
 
-      <!-- Signed-Out Auth Panel -->
       <div id="fb-signed-out-panel" class="space-y-3">
         <button type="button" onclick="firebaseSignInGoogle()" class="pressable pill-active w-full py-3 rounded-2xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
@@ -1208,7 +1183,6 @@
         </div>
       </div>
 
-      <!-- Setup Accordion: Paste Firebase Config JSON + Copy Security Rules -->
       <div class="glass-card rounded-2xl overflow-hidden">
         <button type="button" onclick="toggleFirebaseSetupAccordion()" class="pressable w-full p-3 flex items-center justify-between text-left">
           <span class="text-xs font-extrabold" style="color: var(--accent);">Firebase Project Config & Security Rules</span>
@@ -1300,7 +1274,7 @@ service cloud.firestore {
     let idbPhotosCache = {};
 
     function openPhotoDB() {
-      return new Promise((resolve, reject) => {
+      return new Promise((resolve) => {
         if (!window.indexedDB) return resolve(null);
         const req = indexedDB.open('apex_photos_db', 1);
         req.onupgradeneeded = () => {
@@ -1347,7 +1321,7 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 3. PRODUCT PHOTOGRAPHY & 40-ITEM RUSSIAN SUPERMARKET / RESTAURANT CATALOG
+    // 3. PRODUCT PHOTOGRAPHY & 42-ITEM RUSSIAN SUPERMARKET / RESTAURANT CATALOG
     // =========================================================================
     function fallbackProductSvg(title = 'APEX') {
       const safe = String(title).slice(0, 18).replace(/[<>&'"]/g, '');
@@ -1378,13 +1352,14 @@ service cloud.firestore {
       strips:   'https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=420&q=80',
       salad:    'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=420&q=80',
       fries:    'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=420&q=80',
+      chips:    'https://images.unsplash.com/photo-1566478989037-eec170784d0b?auto=format&fit=crop&w=420&q=80',
       whey:     'https://images.unsplash.com/photo-1593095948071-474c5cc2989d?auto=format&fit=crop&w=420&q=80',
       bar:      'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=420&q=80',
       creatine: 'https://images.unsplash.com/photo-1579722821273-0f6c7d44362f?auto=format&fit=crop&w=420&q=80'
     };
 
     const CATALOG_ITEMS = [
-      // MAGNIT (10)
+      // MAGNIT (11)
       { id: 'mag_tvorog5', store: 'Magnit', name: 'Savushkin Tvorog 5%', kcal: 121, pro: 16.0, carb: 3.0, fat: 5.0, packG: 180, img: PHOTO.tvorog },
       { id: 'mag_tvorog0', store: 'Magnit', name: 'Savushkin Tvorog 0.1%', kcal: 81, pro: 18.0, carb: 2.0, fat: 0.1, packG: 180, img: PHOTO.tvorog },
       { id: 'mag_teos', store: 'Magnit', name: 'Teos Greek Yogurt 2%', kcal: 68, pro: 8.0, carb: 4.2, fat: 2.0, packG: 140, img: PHOTO.yogurt },
@@ -1395,8 +1370,9 @@ service cloud.firestore {
       { id: 'mag_makfa', store: 'Magnit', name: 'Makfa Durum Pasta (Dry)', kcal: 344, pro: 12.0, carb: 70.5, fat: 1.3, packG: 100, img: PHOTO.pasta },
       { id: 'mag_eggs', store: 'Magnit', name: 'Selo Zelenoe Eggs C1 (10x)', kcal: 157, pro: 12.7, carb: 0.7, fat: 11.5, packG: 550, img: PHOTO.eggs },
       { id: 'mag_mozz', store: 'Magnit', name: 'Brest-Litovsk Mozzarella Light', kcal: 235, pro: 26.0, carb: 1.0, fat: 14.0, packG: 200, img: PHOTO.cheese },
+      { id: 'mag_lays', store: 'Magnit', name: "Lay's Potato Chips Classic (140g)", kcal: 510, pro: 6.0, carb: 53.0, fat: 30.0, packG: 30, img: PHOTO.chips },
 
-      // PYATEROCHKA (8)
+      // PYATEROCHKA (9)
       { id: 'pyat_tvorog', store: 'Pyaterochka', name: 'Domik v Derevne Tvorog 5.5%', kcal: 125, pro: 16.5, carb: 2.8, fat: 5.5, packG: 170, img: PHOTO.tvorog },
       { id: 'pyat_epica', store: 'Pyaterochka', name: 'Epica Natural Yogurt 4.8%', kcal: 110, pro: 6.8, carb: 9.8, fat: 4.8, packG: 130, img: PHOTO.yogurt },
       { id: 'pyat_turkey', store: 'Pyaterochka', name: 'Indilight Turkey Fillet', kcal: 104, pro: 22.0, carb: 0.5, fat: 1.5, packG: 450, img: PHOTO.turkey },
@@ -1405,6 +1381,7 @@ service cloud.firestore {
       { id: 'pyat_alpro', store: 'Pyaterochka', name: 'Alpro Barista Oat Milk', kcal: 59, pro: 1.0, carb: 6.7, fat: 3.0, packG: 250, img: PHOTO.milk },
       { id: 'pyat_tuna', store: 'Pyaterochka', name: 'Tuna Fillet in Water', kcal: 96, pro: 21.5, carb: 0.0, fat: 1.0, packG: 185, img: PHOTO.tuna },
       { id: 'pyat_rice', store: 'Pyaterochka', name: 'Mistral Basmati Rice (Dry)', kcal: 342, pro: 7.5, carb: 76.0, fat: 0.6, packG: 100, img: PHOTO.rice },
+      { id: 'pyat_lays_stax', store: 'Pyaterochka', name: "Lay's Sour Cream & Onion (140g)", kcal: 520, pro: 6.5, carb: 53.0, fat: 31.0, packG: 30, img: PHOTO.chips },
 
       // K&B (6)
       { id: 'kb_tvorog', store: 'K&B', name: 'Vologda Soft Tvorog 5%', kcal: 118, pro: 15.0, carb: 3.2, fat: 5.0, packG: 200, img: PHOTO.tvorog },
@@ -1533,7 +1510,7 @@ service cloud.firestore {
       text.textContent = msg;
       pill.classList.add('show');
       clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => pill.classList.remove('show'), 2200);
+      toastTimeout = setTimeout(() => pill.classList.remove('show'), 2400);
     }
 
     function openSheet(id) {
@@ -1791,9 +1768,9 @@ service cloud.firestore {
 
           <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
             <div class="flex items-center gap-1.5">
-              <button type="button" onclick="adjustLogGrams(${idx}, -25)" class="stepper-btn !w-7 !h-7 text-xs">−</button>
+              <button type="button" onclick="adjustLogGrams(${idx}, -15)" class="stepper-btn !w-7 !h-7 text-xs">−</button>
               <span class="tabular-nums text-xs font-extrabold w-14 text-center">${Math.round(item.grams)}g</span>
-              <button type="button" onclick="adjustLogGrams(${idx}, 25)" class="stepper-btn !w-7 !h-7 text-xs">+</button>
+              <button type="button" onclick="adjustLogGrams(${idx}, 15)" class="stepper-btn !w-7 !h-7 text-xs">+</button>
             </div>
             <button type="button" onclick="deleteLogItem(${idx})" class="stepper-btn !w-7 !h-7 text-xs text-rose-400" aria-label="Remove item">✕</button>
           </div>
@@ -1806,7 +1783,7 @@ service cloud.firestore {
       const item = meals[idx];
       if (!item) return;
       const oldG = Math.max(1, Number(item.grams) || 100);
-      const newG = Math.max(10, oldG + delta);
+      const newG = Math.max(5, oldG + delta);
       const ratio = newG / oldG;
       item.grams = newG;
       item.kcal = (Number(item.kcal) || 0) * ratio;
@@ -2057,7 +2034,7 @@ service cloud.firestore {
       document.getElementById('modal-prod-store').textContent = prod.store;
       document.getElementById('modal-prod-name').textContent = prod.name;
       document.getElementById('modal-prod-sub').textContent = `Per 100g: ${Math.round(prod.kcal)} kcal • ${prod.pro}g Pro • ${prod.carb}g Carb • ${prod.fat}g Fat`;
-      document.getElementById('modal-pack-chip').textContent = `1 Pack (${prod.packG || 100}g)`;
+      document.getElementById('modal-pack-chip').textContent = `Portion (${prod.packG || 100}g)`;
       document.getElementById('modal-grams-input').value = prod.packG || 100;
       updateModalMacroPreview();
       openSheet('sheet-product-log');
@@ -2111,7 +2088,7 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 6. AI + RUSSIAN/ENGLISH OCR NUTRITION LABEL SCANNER (WORKS ON GITHUB PAGES)
+    // 6. PIXEL-LEVEL RUSSIAN/ENGLISH LABEL OCR & BARCODE SCANNER
     // =========================================================================
     let scannedPhotoDataUrl = null;
 
@@ -2125,12 +2102,14 @@ service cloud.firestore {
       fields.forEach(f => {
         const val = parseFloat(document.getElementById(f.input).value) || 0;
         const box = document.getElementById(f.box);
-        if (val <= 0) {
-          box.style.borderColor = 'rgba(251, 191, 36, 0.45)';
-        } else {
-          box.style.borderColor = '';
-        }
+        if (val <= 0) box.style.borderColor = 'rgba(251, 191, 36, 0.45)';
+        else box.style.borderColor = '';
       });
+    }
+
+    function toggleRawOcrBox() {
+      const pre = document.getElementById('ocr-raw-text');
+      if (pre) pre.classList.toggle('hidden');
     }
 
     function clearScannerFields() {
@@ -2139,9 +2118,12 @@ service cloud.firestore {
       imgEl.src = '';
       imgEl.classList.add('hidden');
       document.getElementById('scan-placeholder').classList.remove('hidden');
+      document.getElementById('ocr-raw-wrapper').classList.add('hidden');
+      document.getElementById('ocr-raw-text').textContent = '';
 
       document.getElementById('scan-prod-name').value = '';
-      document.getElementById('scan-pack-size').value = 100;
+      document.getElementById('scan-pack-size').value = 140;
+      onPackSizeChanged();
       document.getElementById('scan-kcal-100').value = 0;
       document.getElementById('scan-pro-100').value = 0;
       document.getElementById('scan-carb-100').value = 0;
@@ -2207,10 +2189,10 @@ service cloud.firestore {
 
       let activeKey = presetKey;
       if (!activeKey) {
-        if (amount === 100) activeKey = '100';
+        if (amount === 30) activeKey = '30';
+        else if (amount === 100) activeKey = '100';
         else if (amount === 200) activeKey = '200';
         else if (amount === 250) activeKey = '250';
-        else if (amount === 500) activeKey = '500';
         else if (amount === pack) activeKey = 'pack';
       }
       updatePortionPresetHighlight(activeKey);
@@ -2240,10 +2222,10 @@ service cloud.firestore {
       const val = Math.max(1, parseFloat(document.getElementById('scan-portion-amount').value) || 100);
       const pack = Math.max(1, Math.round(parseFloat(document.getElementById('scan-pack-size').value) || 100));
       let key = null;
-      if (val === 100) key = '100';
+      if (val === 30) key = '30';
+      else if (val === 100) key = '100';
       else if (val === 200) key = '200';
       else if (val === 250) key = '250';
-      else if (val === 500) key = '500';
       else if (val === pack) key = 'pack';
       updatePortionPresetHighlight(key);
       updateScanPortionPreview();
@@ -2263,27 +2245,34 @@ service cloud.firestore {
       document.getElementById('scan-calc-fat').textContent = `${(fat100 * r).toFixed(1)}g F`;
     }
 
-    function runDemoRussianMilkScan() {
-      scannedPhotoDataUrl = PHOTO.milk;
+    // Simulates scanning the bottom-right "В 30 г" box on a Russian Lay's bag
+    function runDemoLays30gScan() {
+      scannedPhotoDataUrl = PHOTO.chips;
       const imgEl = document.getElementById('scan-preview-img');
-      imgEl.src = PHOTO.milk;
+      imgEl.src = PHOTO.chips;
       imgEl.classList.remove('hidden');
       document.getElementById('scan-placeholder').classList.add('hidden');
 
-      document.getElementById('scan-prod-name').value = 'Prostokvashino Milk 2.5% (Белки 2.8 / Жиры 2.5 / Углеводы 4.7)';
-      document.getElementById('scan-pack-size').value = 930;
+      const sampleRaw = 'В 30 г: Энерг. ценность 640 кДж / 150 ккал | Белки 1,8 г | Жиры 9,0 г | Углеводы 16 г';
+      const parsed = parseNutritionLabelText(sampleRaw);
+
+      document.getElementById('scan-prod-name').value = "Lay's Potato Chips (В 30 г: 150 ккал)";
+      document.getElementById('scan-pack-size').value = 140;
       onPackSizeChanged();
-      document.getElementById('scan-kcal-100').value = 53;
-      document.getElementById('scan-pro-100').value = 2.8;
-      document.getElementById('scan-carb-100').value = 4.7;
-      document.getElementById('scan-fat-100').value = 2.5;
+      document.getElementById('scan-kcal-100').value = parsed.calories_kcal;
+      document.getElementById('scan-pro-100').value = parsed.protein_g;
+      document.getElementById('scan-carb-100').value = parsed.carbs_g;
+      document.getElementById('scan-fat-100').value = parsed.fat_g;
+
+      document.getElementById('ocr-raw-wrapper').classList.remove('hidden');
+      document.getElementById('ocr-raw-text').textContent = sampleRaw;
 
       ['box-scan-kcal', 'box-scan-pro', 'box-scan-carb', 'box-scan-fat'].forEach(id => {
         document.getElementById(id).style.borderColor = '';
       });
-      document.getElementById('scan-badge-status').textContent = 'Demo Loaded: All 4 Macros (220 kJ → 53 kcal)';
-      setScanPortionAmount(250, '250', true);
-      showToast('Demo Russian Milk 2.5% Loaded');
+      document.getElementById('scan-badge-status').textContent = 'Detected «В 30 г» Serving → Scaled to 100g (Portion: 30g)';
+      setScanPortionAmount(30, '30', true);
+      showToast("Lay's 30g Serving Parsed (150 kcal / 30g)");
     }
 
     function compressImageToDataUrl(file, maxDim = 640, quality = 0.82) {
@@ -2313,24 +2302,71 @@ service cloud.firestore {
       });
     }
 
-    // High-contrast grayscale upscaling for sharp Cyrillic (Russian) + English OCR
-    function preprocessImageForOCR(file) {
+    // True pixel-level ImageData enhancement (works on iOS Safari, Android Chrome & Desktop)
+    // Handles glossy colored chip bags (Lay's), inverted white-on-dark labels, and low contrast
+    function preprocessImagePixelsForOCR(file, mode = 'stretch') {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {
           const img = new Image();
           img.onload = () => {
-            const targetMax = 1400;
-            const scale = Math.min(2.2, Math.max(1, targetMax / Math.max(img.width, img.height)));
+            const targetMax = 1500;
+            const scale = Math.min(2.4, Math.max(1, targetMax / Math.max(img.width, img.height)));
             const w = Math.round(img.width * scale);
             const h = Math.round(img.height * scale);
             const canvas = document.createElement('canvas');
             canvas.width = w;
             canvas.height = h;
             const ctx = canvas.getContext('2d');
-            ctx.filter = 'grayscale(100%) contrast(150%) brightness(106%)';
             ctx.drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL('image/jpeg', 0.92));
+
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const data = imgData.data;
+            const len = data.length;
+            const hist = new Uint32Array(256);
+            const gray = new Uint8Array(w * h);
+
+            let sum = 0;
+            for (let i = 0, p = 0; i < len; i += 4, p++) {
+              const lum = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+              gray[p] = lum;
+              hist[lum]++;
+              sum += lum;
+            }
+
+            const totalPixels = w * h;
+            const avgLum = sum / Math.max(1, totalPixels);
+            const isInverted = avgLum < 105; // White text on dark bag background
+
+            // Find 4th and 96th percentile luminance for adaptive contrast stretch
+            let cum = 0, low = 0, high = 255;
+            for (let v = 0; v < 256; v++) {
+              cum += hist[v];
+              if (cum >= totalPixels * 0.04) { low = v; break; }
+            }
+            cum = 0;
+            for (let v = 255; v >= 0; v--) {
+              cum += hist[v];
+              if (cum >= totalPixels * 0.04) { high = v; break; }
+            }
+            const span = Math.max(24, high - low);
+            const mid = Math.round((low + high) / 2);
+
+            for (let i = 0, p = 0; i < len; i += 4, p++) {
+              let val = ((gray[p] - low) * 255) / span;
+              val = Math.max(0, Math.min(255, val));
+              if (isInverted) val = 255 - val;
+              if (mode === 'threshold') {
+                val = val > 138 ? 255 : 0;
+              }
+              data[i] = val;
+              data[i + 1] = val;
+              data[i + 2] = val;
+              data[i + 3] = 255;
+            }
+
+            ctx.putImageData(imgData, 0, 0);
+            resolve(canvas.toDataURL('image/png'));
           };
           img.onerror = reject;
           img.src = reader.result;
@@ -2340,10 +2376,12 @@ service cloud.firestore {
       });
     }
 
-    // Parses Russian ("Белки / Жиры / Углеводы / ккал / кДж / Масса нетто") & English labels
+    // Parses Russian ("Белки / Жиры / Углеводы / ккал / кДж / В 30 г") & English labels
+    // Supports inline boxes, Lay's bottom-right "В 30 г" capsules, and multi-column tables
     function parseNutritionLabelText(rawText) {
       const normalized = (rawText || '')
         .replace(/\r?\n+/g, ' ')
+        .replace(/[|[\](){}«»—–_]+/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
 
@@ -2354,11 +2392,31 @@ service cloud.firestore {
         return Number.isFinite(val) ? val : null;
       };
 
-      const pro = extractNum(/(?:белк[а-яё]*|[68]елк[а-яё]*|protein[s]?)\s*(?:не\s*менее|в\s*т\.?\s*ч\.?)?\s*[:\-–—=]?\s*(\d+(?:[.,]\d+)?)/i);
-      const fat = extractNum(/(?:жир[а-яё]*|жнр[а-яё]*|total\s*fat|fat[s]?)\s*(?:не\s*менее|в\s*т\.?\s*ч\.?)?\s*[:\-–—=]?\s*(\d+(?:[.,]\d+)?)/i);
-      const carb = extractNum(/(?:углевод[а-яёь]*|углeвод[а-яё]*|total\s*carbohydrate[s]?|carbohydrate[s]?|carb[s]?)\s*(?:не\s*менее|в\s*т\.?\s*ч\.?)?\s*[:\-–—=]?\s*(\d+(?:[.,]\d+)?)/i);
+      // 1. Direct keyword-to-number matching (tolerates common Cyrillic OCR confusions)
+      let pro = extractNum(/(?:белк[а-яёa-z]*|[68]елк[а-яё]*|protein[s]?)\s*(?:не\s*менее|в\s*т\.?\s*ч\.?|на\s*\d+\s*г)?\s*[:\-=]?\s*(\d+(?:[.,]\d+)?)/i);
+      let fat = extractNum(/(?:жир[а-яёa-z]*|жнр[а-яё]*|total\s*fat|fat[s]?)\s*(?:не\s*менее|в\s*т\.?\s*ч\.?|на\s*\d+\s*г)?\s*[:\-=]?\s*(\d+(?:[.,]\d+)?)/i);
+      let carb = extractNum(/(?:углевод[а-яёьa-z]*|углeвод[а-яё]*|total\s*carbohydrate[s]?|carbohydrate[s]?|carb[s]?)\s*(?:не\s*менее|в\s*т\.?\s*ч\.?|на\s*\d+\s*г)?\s*[:\-=]?\s*(\d+(?:[.,]\d+)?)/i);
 
-      let kcal = extractNum(/(\d+(?:[.,]\d+)?)\s*(?:ккал|kcal|kkal)/i);
+      // 2. Columnar / Lay's capsule fallback: "Белки Жиры Углеводы ... 1,8 г 9,0 г 16 г"
+      if (pro === null || fat === null || carb === null) {
+        const headerBlock = normalized.match(/(?:белк[а-яё]*|[68]елк[а-яё]*).{0,45}(?:жир[а-яё]*|жнр[а-яё]*).{0,45}(?:углевод[а-яё]*)(.{0,120})/i);
+        if (headerBlock && headerBlock[1]) {
+          const nums = [...headerBlock[1].matchAll(/(\d+(?:[.,]\d+)?)\s*(?:г|g|гр)\b/gi)]
+            .map(m => parseFloat(m[1].replace(',', '.')))
+            .filter(n => Number.isFinite(n) && n <= 100);
+          if (nums.length >= 3) {
+            if (pro === null) pro = nums[0];
+            if (fat === null) fat = nums[1];
+            if (carb === null) carb = nums[2];
+          }
+        }
+      }
+
+      // 3. Calories: look for "ккал / kcal", fallback to "кДж / kJ / 4.184"
+      let kcal = extractNum(/(\d+(?:[.,]\d+)?)\s*(?:ккал|ккaл|kcal|kkal)/i);
+      if (kcal === null) {
+        kcal = extractNum(/(?:калор[а-яё]*|энерг[а-яё.\s]*ценн[а-яё]*|calories|energy)\s*[:\-=]?\s*(\d+(?:[.,]\d+)?)/i);
+      }
       if (kcal === null) {
         const kj = extractNum(/(\d+(?:[.,]\d+)?)\s*(?:кдж|kj)/i);
         if (kj !== null && kj > 0) {
@@ -2366,17 +2424,36 @@ service cloud.firestore {
         }
       }
 
+      // 4. Detect serving-only labels like Lay's bottom-right "В 30 г" / "На 30 г"
+      let servingG = null;
+      const hasPer100 = /(?:на|в)\s*100\s*(?:г|мл|g|ml)\b/i.test(normalized);
+      if (!hasPer100) {
+        const servMatch = normalized.match(/(?:в|на|порц[а-яё]*)\s*(?:1\s*порц[а-яё]*\s*)?(\d{2,3})\s*(?:г|мл|g|ml)\b/i);
+        if (servMatch && servMatch[1]) {
+          const sVal = parseInt(servMatch[1], 10);
+          if (sVal >= 15 && sVal <= 500 && sVal !== 100) {
+            servingG = sVal;
+          }
+        }
+      }
+
+      // Scale serving values (e.g. per 30g) to per-100g so portion calculations work accurately
+      if (servingG) {
+        const factor = 100 / servingG;
+        if (kcal !== null) kcal = Math.round(kcal * factor);
+        if (pro !== null)  pro  = Math.round(pro * factor * 10) / 10;
+        if (fat !== null)  fat  = Math.round(fat * factor * 10) / 10;
+        if (carb !== null) carb = Math.round(carb * factor * 10) / 10;
+      }
+
+      // 5. Pack net weight / volume ("Масса нетто 140 г")
       let packG = null;
-      const packMatch = normalized.match(/(?:масса\s*нетто|объ[её]м|net\s*w(?:eigh)?t)\s*[:\-–—=]?\s*(\d+(?:[.,]\d+)?)\s*(кг|kg|л|l|г|гр|g|мл|ml)?/i);
+      const packMatch = normalized.match(/(?:масса\s*нетто|объ[её]м|net\s*w(?:eigh)?t)\s*[:\-=]?\s*(\d+(?:[.,]\d+)?)\s*(кг|kg|л|l|г|гр|g|мл|ml)?/i);
       if (packMatch && packMatch[1]) {
         let num = parseFloat(packMatch[1].replace(',', '.'));
         const unit = (packMatch[2] || '').toLowerCase();
-        if (unit === 'кг' || unit === 'kg' || unit === 'л' || unit === 'l') {
-          num = num * 1000;
-        }
-        if (Number.isFinite(num) && num >= 5 && num <= 10000) {
-          packG = Math.round(num);
-        }
+        if (unit === 'кг' || unit === 'kg' || unit === 'л' || unit === 'l') num = num * 1000;
+        if (Number.isFinite(num) && num >= 5 && num <= 10000) packG = Math.round(num);
       }
 
       return {
@@ -2384,6 +2461,7 @@ service cloud.firestore {
         protein_g: pro,
         carbs_g: carb,
         fat_g: fat,
+        serving_g: servingG,
         pack_size_g: packG
       };
     }
@@ -2400,49 +2478,10 @@ service cloud.firestore {
         }
       });
       const text = result?.data?.text || '';
-      return parseNutritionLabelText(text);
-    }
-
-    async function extractNutritionWithGemini(base64Data) {
-      const apiKey = "";
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-      const prompt = "Extract the nutrition facts per 100g or 100ml from this product label (supports Russian Белки/Жиры/Углеводы/ккал/кДж and English). If only kJ is listed, convert kJ / 4.184 to kcal. Return all 4 macros accurately.";
-
-      const payload = {
-        contents: [{
-          role: "user",
-          parts: [
-            { text: prompt },
-            { inlineData: { mimeType: "image/jpeg", data: base64Data } }
-          ]
-        }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: "OBJECT",
-            properties: {
-              product_name: { type: "STRING" },
-              pack_size_g: { type: "NUMBER" },
-              calories_kcal: { type: "NUMBER" },
-              protein_g: { type: "NUMBER" },
-              carbs_g: { type: "NUMBER" },
-              fat_g: { type: "NUMBER" }
-            },
-            required: ["product_name", "calories_kcal", "protein_g", "carbs_g", "fat_g"]
-          }
-        }
+      return {
+        rawText: text,
+        parsed: parseNutritionLabelText(text)
       };
-
-      const res = await fetch(apiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!rawText) throw new Error('Empty response');
-      return JSON.parse(rawText);
     }
 
     async function handleScanImageUpload(event) {
@@ -2453,34 +2492,64 @@ service cloud.firestore {
       const loadText = document.getElementById('scan-loading-text');
       const loadBar = document.getElementById('scan-loading-bar');
       overlay.classList.remove('hidden');
-      loadText.textContent = 'Preparing Label Photo...';
-      loadBar.style.width = '15%';
+      loadText.textContent = 'Enhancing Label Contrast...';
+      loadBar.style.width = '12%';
 
       try {
-        const compressedUrl = await compressImageToDataUrl(file, 640, 0.82);
+        const compressedUrl = await compressImageToDataUrl(file, 640, 0.84);
         scannedPhotoDataUrl = compressedUrl;
         const imgEl = document.getElementById('scan-preview-img');
         imgEl.src = compressedUrl;
         imgEl.classList.remove('hidden');
         document.getElementById('scan-placeholder').classList.add('hidden');
 
-        let parsed = null;
-        let engineUsed = 'Russian + English OCR';
+        // Bonus: Try native BarcodeDetector first if barcode is visible in the shot
+        let barcodeProduct = null;
+        if ('BarcodeDetector' in window) {
+          try {
+            const detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a'] });
+            const barcodes = await detector.detect(imgEl);
+            if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+              const code = barcodes[0].rawValue;
+              document.getElementById('scan-barcode-input').value = code;
+              barcodeProduct = await fetchOpenFoodFactsByBarcode(code);
+            }
+          } catch (e) {}
+        }
 
-        try {
-          loadText.textContent = 'Scanning Nutrition Table...';
-          loadBar.style.width = '35%';
-          const base64Only = compressedUrl.split(',')[1];
-          parsed = await extractNutritionWithGemini(base64Only);
-          engineUsed = 'AI Vision';
-        } catch (geminiErr) {
-          loadText.textContent = 'Reading Russian & English Text... 10%';
-          loadBar.style.width = '25%';
-          const ocrReadyUrl = await preprocessImageForOCR(file);
-          parsed = await runClientRussianEnglishOCR(ocrReadyUrl, (pct) => {
-            loadText.textContent = `Reading Russian & English Text... ${pct}%`;
-            loadBar.style.width = `${Math.max(25, pct)}%`;
+        if (barcodeProduct) {
+          applyBarcodeProductToScanner(barcodeProduct);
+          return;
+        }
+
+        // Pass 1: Adaptive contrast-stretched grayscale OCR
+        loadText.textContent = 'Reading Russian & English Label... 15%';
+        loadBar.style.width = '20%';
+        const pass1Url = await preprocessImagePixelsForOCR(file, 'stretch');
+        let ocrOutcome = await runClientRussianEnglishOCR(pass1Url, (pct) => {
+          loadText.textContent = `Reading Russian & English Label... ${pct}%`;
+          loadBar.style.width = `${Math.max(20, pct)}%`;
+        });
+
+        let parsed = ocrOutcome.parsed;
+        let combinedRaw = ocrOutcome.rawText || '';
+        const countMacros = (obj) => [obj?.calories_kcal > 0, obj?.protein_g > 0, obj?.carbs_g > 0, obj?.fat_g > 0].filter(Boolean).length;
+
+        // Pass 2: High-contrast binary threshold if Pass 1 found fewer than 2 values (shiny chip bag foil)
+        if (countMacros(parsed) < 2) {
+          loadText.textContent = 'Retrying High-Contrast Foil Filter...';
+          loadBar.style.width = '65%';
+          const pass2Url = await preprocessImagePixelsForOCR(file, 'threshold');
+          const pass2Outcome = await runClientRussianEnglishOCR(pass2Url, (pct) => {
+            loadText.textContent = `High-Contrast Scan... ${pct}%`;
+            loadBar.style.width = `${Math.max(65, pct)}%`;
           });
+          if (countMacros(pass2Outcome.parsed) > countMacros(parsed)) {
+            parsed = pass2Outcome.parsed;
+          }
+          if (pass2Outcome.rawText) {
+            combinedRaw = combinedRaw ? `${combinedRaw}\n---\n${pass2Outcome.rawText}` : pass2Outcome.rawText;
+          }
         }
 
         const p = parsed?.protein_g != null ? Math.max(0, Math.round(Number(parsed.protein_g) * 10) / 10) : 0;
@@ -2494,8 +2563,10 @@ service cloud.firestore {
         }
 
         const cleanFileName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ');
-        const finalName = (parsed?.product_name || '').trim() || (cleanFileName && !/^img|^pxl|^photo/i.test(cleanFileName) ? cleanFileName : 'Scanned Product');
-        const packSize = parsed?.pack_size_g ? Math.round(Number(parsed.pack_size_g)) : 100;
+        const finalName = (cleanFileName && !/^img|^pxl|^photo|^image|^screenshot/i.test(cleanFileName))
+          ? cleanFileName
+          : (parsed?.serving_g ? `Scanned Snack (${parsed.serving_g}g serving)` : 'Scanned Product');
+        const packSize = parsed?.pack_size_g ? Math.round(Number(parsed.pack_size_g)) : 140;
 
         document.getElementById('scan-prod-name').value = finalName;
         document.getElementById('scan-pack-size').value = packSize;
@@ -2505,16 +2576,27 @@ service cloud.firestore {
         document.getElementById('scan-carb-100').value = c;
         document.getElementById('scan-fat-100').value = f;
 
+        if (combinedRaw.trim()) {
+          document.getElementById('ocr-raw-wrapper').classList.remove('hidden');
+          document.getElementById('ocr-raw-text').textContent = combinedRaw.trim();
+        }
+
+        if (parsed?.serving_g) {
+          setScanPortionAmount(parsed.serving_g, String(parsed.serving_g), true);
+        } else {
+          updateScanPortionPreview();
+        }
         highlightScanMacroBoxes();
-        updateScanPortionPreview();
 
         const foundCount = [kcal > 0, p > 0, c > 0, f > 0].filter(Boolean).length;
         if (foundCount >= 2) {
-          document.getElementById('scan-badge-status').textContent = `${engineUsed}: Extracted ${foundCount}/4 Values`;
+          document.getElementById('scan-badge-status').textContent = parsed?.serving_g
+            ? `Detected «В ${parsed.serving_g} г» Box → Scaled to 100g`
+            : `Russian/English OCR: Extracted ${foundCount}/4 Values`;
           showToast(`Extracted ${kcal} kcal • ${p}g P • ${c}g C • ${f}g F`);
         } else {
-          document.getElementById('scan-badge-status').textContent = 'Photo Loaded — Tap or Adjust Numbers Below';
-          showToast('Photo loaded — verify or adjust numbers');
+          document.getElementById('scan-badge-status').textContent = 'Photo Loaded — Adjust Numbers or Lookup Barcode';
+          showToast('Low contrast on bag — adjust numbers or enter barcode');
         }
       } catch (err) {
         document.getElementById('scan-badge-status').textContent = 'Photo Loaded — Enter Numbers Below';
@@ -2524,6 +2606,59 @@ service cloud.firestore {
       } finally {
         overlay.classList.add('hidden');
         event.target.value = '';
+      }
+    }
+
+    async function fetchOpenFoodFactsByBarcode(code) {
+      try {
+        const res = await fetch(`https://ru.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json`);
+        const data = await res.json();
+        if (data && data.status === 1 && data.product && data.product.nutriments) {
+          const n = data.product.nutriments;
+          return {
+            name: data.product.product_name || data.product.product_name_ru || `Product ${code}`,
+            kcal: Math.round(Number(n['energy-kcal_100g']) || 0),
+            pro: Math.round((Number(n.proteins_100g) || 0) * 10) / 10,
+            carb: Math.round((Number(n.carbohydrates_100g) || 0) * 10) / 10,
+            fat: Math.round((Number(n.fat_100g) || 0) * 10) / 10,
+            img: data.product.image_front_small_url || data.product.image_url || null
+          };
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function applyBarcodeProductToScanner(prod) {
+      document.getElementById('scan-prod-name').value = prod.name;
+      document.getElementById('scan-kcal-100').value = prod.kcal;
+      document.getElementById('scan-pro-100').value = prod.pro;
+      document.getElementById('scan-carb-100').value = prod.carb;
+      document.getElementById('scan-fat-100').value = prod.fat;
+      if (prod.img && !scannedPhotoDataUrl) {
+        scannedPhotoDataUrl = prod.img;
+        const imgEl = document.getElementById('scan-preview-img');
+        imgEl.src = prod.img;
+        imgEl.classList.remove('hidden');
+        document.getElementById('scan-placeholder').classList.add('hidden');
+      }
+      highlightScanMacroBoxes();
+      updateScanPortionPreview();
+      document.getElementById('scan-badge-status').textContent = 'Verified via OpenFoodFacts Russia Barcode';
+      showToast(`Found: ${prod.name}`);
+    }
+
+    async function lookupRussianBarcode() {
+      const code = (document.getElementById('scan-barcode-input').value || '').replace(/\D/g, '');
+      if (code.length < 8) {
+        showToast('Enter valid 8–13 digit barcode');
+        return;
+      }
+      showToast(`Looking up barcode ${code}...`);
+      const prod = await fetchOpenFoodFactsByBarcode(code);
+      if (prod) {
+        applyBarcodeProductToScanner(prod);
+      } else {
+        showToast('Barcode not found in Russia DB');
       }
     }
 
@@ -2910,7 +3045,6 @@ service cloud.firestore {
 
               ${getExerciseDiagramSVG(ex.diagram)}
 
-              <!-- Weight & Reps Custom - / + Steppers -->
               <div class="grid grid-cols-2 gap-2">
                 <div class="glass-card rounded-xl p-2 flex items-center justify-between gap-1">
                   <button type="button" onclick="stepExerciseMetric('${ex.id}', 'weight', -2.5)" class="stepper-btn !w-7 !h-7 text-xs">−</button>
@@ -2932,7 +3066,6 @@ service cloud.firestore {
               </div>
             </div>
 
-            <!-- Interactive Set Checkboxes -->
             <div class="flex items-center gap-1.5 pt-1">
               ${setPills}
             </div>
@@ -3336,7 +3469,7 @@ service cloud.firestore {
           }
           updateCloudSyncUI('synced');
         },
-        (error) => {
+        () => {
           updateCloudSyncUI('ready');
           showToast('Firestore rule permission error');
         }
@@ -3552,6 +3685,7 @@ service cloud.firestore {
       stepModalGrams,
       updateModalMacroPreview,
       confirmAddProductFromModal,
+      toggleRawOcrBox,
       stepScanMacro,
       onScanMacroEdited,
       recalculateAtwaterCalories,
@@ -3562,8 +3696,9 @@ service cloud.firestore {
       stepScanPortion,
       onManualPortionInput,
       updateScanPortionPreview,
-      runDemoRussianMilkScan,
+      runDemoLays30gScan,
       handleScanImageUpload,
+      lookupRussianBarcode,
       saveScannedProduct,
       selectSplit,
       selectWorkoutDay,
