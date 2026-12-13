@@ -2303,24 +2303,28 @@ service cloud.firestore {
     }
 
     // True pixel-level ImageData enhancement (works on iOS Safari, Android Chrome & Desktop)
-    // Handles glossy colored chip bags (Lay's), inverted white-on-dark labels, and low contrast
+    // Adds a white margin for cropped table screenshots and handles glossy bags or inverted labels
     function preprocessImagePixelsForOCR(file, mode = 'stretch') {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {
           const img = new Image();
           img.onload = () => {
-            const targetMax = 1500;
-            const scale = Math.min(2.4, Math.max(1, targetMax / Math.max(img.width, img.height)));
+            const targetMax = 1600;
+            const scale = Math.min(2.5, Math.max(1, targetMax / Math.max(img.width, img.height)));
             const w = Math.round(img.width * scale);
             const h = Math.round(img.height * scale);
-            const canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, w, h);
+            const pad = 28; // White border prevents Tesseract from clipping edge-to-edge table screenshots
 
-            const imgData = ctx.getImageData(0, 0, w, h);
+            const canvas = document.createElement('canvas');
+            canvas.width = w + pad * 2;
+            canvas.height = h + pad * 2;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, pad, pad, w, h);
+
+            const imgData = ctx.getImageData(pad, pad, w, h);
             const data = imgData.data;
             const len = data.length;
             const hist = new Uint32Array(256);
@@ -2338,26 +2342,25 @@ service cloud.firestore {
             const avgLum = sum / Math.max(1, totalPixels);
             const isInverted = avgLum < 105; // White text on dark bag background
 
-            // Find 4th and 96th percentile luminance for adaptive contrast stretch
+            // Find 3rd and 97th percentile luminance for adaptive contrast stretch
             let cum = 0, low = 0, high = 255;
             for (let v = 0; v < 256; v++) {
               cum += hist[v];
-              if (cum >= totalPixels * 0.04) { low = v; break; }
+              if (cum >= totalPixels * 0.03) { low = v; break; }
             }
             cum = 0;
             for (let v = 255; v >= 0; v--) {
               cum += hist[v];
-              if (cum >= totalPixels * 0.04) { high = v; break; }
+              if (cum >= totalPixels * 0.03) { high = v; break; }
             }
             const span = Math.max(24, high - low);
-            const mid = Math.round((low + high) / 2);
 
             for (let i = 0, p = 0; i < len; i += 4, p++) {
               let val = ((gray[p] - low) * 255) / span;
               val = Math.max(0, Math.min(255, val));
               if (isInverted) val = 255 - val;
               if (mode === 'threshold') {
-                val = val > 138 ? 255 : 0;
+                val = val > 142 ? 255 : 0;
               }
               data[i] = val;
               data[i + 1] = val;
@@ -2365,7 +2368,7 @@ service cloud.firestore {
               data[i + 3] = 255;
             }
 
-            ctx.putImageData(imgData, 0, 0);
+            ctx.putImageData(imgData, pad, pad);
             resolve(canvas.toDataURL('image/png'));
           };
           img.onerror = reject;
@@ -2376,28 +2379,145 @@ service cloud.firestore {
       });
     }
 
-    // Parses Russian ("Белки / Жиры / Углеводы / ккал / кДж / В 30 г") & English labels
-    // Supports inline boxes, Lay's bottom-right "В 30 г" capsules, and multi-column tables
-    function parseNutritionLabelText(rawText) {
-      const normalized = (rawText || '')
-        .replace(/\r?\n+/g, ' ')
-        .replace(/[|[\](){}«»—–_]+/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
+    // Helper: extracts energy kcal from tokens like "1540/374", "374", or "1540 кДж"
+    function parseEnergyNumberFromToken(tokenStr) {
+      if (!tokenStr) return null;
+      const slashMatch = String(tokenStr).match(/(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)/);
+      if (slashMatch) {
+        const a = parseFloat(slashMatch[1].replace(',', '.'));
+        const b = parseFloat(slashMatch[2].replace(',', '.'));
+        if (Number.isFinite(a) && Number.isFinite(b)) {
+          // Format "1540/374" (kJ / kcal) -> pick the smaller kcal value
+          return a > b ? Math.round(b) : Math.round(a);
+        }
+      }
+      const single = String(tokenStr).match(/(\d+(?:[.,]\d+)?)/);
+      if (!single) return null;
+      const val = parseFloat(single[1].replace(',', '.'));
+      if (!Number.isFinite(val) || val <= 0) return null;
+      return val > 950 ? Math.round(val / 4.184) : Math.round(val);
+    }
 
-      const extractNum = (regex) => {
-        const m = normalized.match(regex);
-        if (!m || !m[1]) return null;
-        const val = parseFloat(m[1].replace(',', '.'));
-        return Number.isFinite(val) ? val : null;
+    // Spatial Table Extractor using Tesseract word bounding boxes (reads row-by-row across table borders)
+    function extractMacrosFromSpatialWords(words) {
+      if (!Array.isArray(words) || words.length === 0) return null;
+
+      const cleanWords = words
+        .filter(w => w && w.text && w.bbox)
+        .map(w => {
+          const text = String(w.text).trim();
+          const x0 = w.bbox.x0, y0 = w.bbox.y0, x1 = w.bbox.x1, y1 = w.bbox.y1;
+          return {
+            text,
+            lower: text.toLowerCase(),
+            x0, y0, x1, y1,
+            w: x1 - x0,
+            h: y1 - y0,
+            cy: (y0 + y1) / 2
+          };
+        })
+        // Filter out thin vertical table gridlines mistakenly recognized as "1", "|", "I", "l"
+        .filter(w => !(w.w <= 6 && w.h >= 16 && /^[|1Il!\]\[/\\]+$/.test(w.text)));
+
+      const findRowNumbers = (labelWord, isEnergy = false) => {
+        const tol = Math.max(14, labelWord.h * 0.95);
+        const rowWords = cleanWords
+          .filter(w => w.x0 > labelWord.x1 + 4 && Math.abs(w.cy - labelWord.cy) <= tol)
+          .sort((a, b) => a.x0 - b.x0);
+
+        const nums = [];
+        for (const rw of rowWords) {
+          if (isEnergy) {
+            const kcalVal = parseEnergyNumberFromToken(rw.text);
+            if (kcalVal !== null && kcalVal > 0 && kcalVal <= 1200) {
+              nums.push(kcalVal);
+            }
+          } else {
+            const m = rw.text.match(/^(\d+(?:[.,]\d+)?)(?:г|g|гр)?$/i);
+            if (m) {
+              const v = parseFloat(m[1].replace(',', '.'));
+              if (Number.isFinite(v) && v >= 0 && v <= 100) {
+                nums.push(v);
+              }
+            }
+          }
+        }
+        return nums.length > 0 ? nums[0] : null;
       };
 
-      // 1. Direct keyword-to-number matching (tolerates common Cyrillic OCR confusions)
-      let pro = extractNum(/(?:белк[а-яёa-z]*|[68]елк[а-яё]*|protein[s]?)\s*(?:не\s*менее|в\s*т\.?\s*ч\.?|на\s*\d+\s*г)?\s*[:\-=]?\s*(\d+(?:[.,]\d+)?)/i);
-      let fat = extractNum(/(?:жир[а-яёa-z]*|жнр[а-яё]*|total\s*fat|fat[s]?)\s*(?:не\s*менее|в\s*т\.?\s*ч\.?|на\s*\d+\s*г)?\s*[:\-=]?\s*(\d+(?:[.,]\d+)?)/i);
-      let carb = extractNum(/(?:углевод[а-яёьa-z]*|углeвод[а-яё]*|total\s*carbohydrate[s]?|carbohydrate[s]?|carb[s]?)\s*(?:не\s*менее|в\s*т\.?\s*ч\.?|на\s*\d+\s*г)?\s*[:\-=]?\s*(\d+(?:[.,]\d+)?)/i);
+      let pro = null, fat = null, carb = null, kcal = null;
 
-      // 2. Columnar / Lay's capsule fallback: "Белки Жиры Углеводы ... 1,8 г 9,0 г 16 г"
+      for (const w of cleanWords) {
+        if (pro === null && /(?:белк|[68]елк|protein)/i.test(w.lower)) {
+          pro = findRowNumbers(w, false);
+        } else if (fat === null && /(?:жир|жнр|fat)/i.test(w.lower)) {
+          fat = findRowNumbers(w, false);
+        } else if (carb === null && /(?:углевод|carb)/i.test(w.lower)) {
+          carb = findRowNumbers(w, false);
+        } else if (kcal === null && /(?:калор|энерг|calor|energy)/i.test(w.lower)) {
+          kcal = findRowNumbers(w, true);
+        }
+      }
+
+      const found = [pro !== null, fat !== null, carb !== null, kcal !== null].filter(Boolean).length;
+      return found >= 2 ? { pro, fat, carb, kcal } : null;
+    }
+
+    // Parses Russian ("Белки, г | 20", "1540/374", "В 30 г") & English nutrition labels
+    function parseNutritionLabelText(rawText, words = null) {
+      const spatial = extractMacrosFromSpatialWords(words);
+
+      // Line-by-line normalization (preserves row boundaries while stripping table pipes)
+      const lines = (rawText || '')
+        .split(/\r?\n+/)
+        .map(line => line.replace(/[|[\](){}«»—–_]+/g, ' ').replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+
+      const normalized = lines.join(' ');
+
+      // Allows unit headers like ", г", ", гр.", "кДж / ккал", "(г)" between label and first value
+      const unitBridge = '(?:[.,:/()-]|\\s|г|гр|мл|g|ml|кдж|ккал|kcal|kj|калорийность|энергетическая|ценность|не\\s*менее|в\\s*т\\.?\\s*ч\\.?|на\\s*\\d+\\s*г)*';
+
+      const extractLineOrGlobalNum = (labelRegex, isEnergy = false) => {
+        for (const line of lines) {
+          if (labelRegex.test(line)) {
+            if (isEnergy) {
+              const afterLabel = line.replace(labelRegex, ' ');
+              const slashPair = afterLabel.match(/(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)/);
+              if (slashPair) {
+                const parsedKcal = parseEnergyNumberFromToken(`${slashPair[1]}/${slashPair[2]}`);
+                if (parsedKcal !== null) return parsedKcal;
+              }
+            }
+            const fullRe = new RegExp(labelRegex.source + unitBridge + '(\\d+(?:[.,]\\d+)?)', 'i');
+            const m = line.match(fullRe);
+            if (m && m[1]) {
+              const val = parseFloat(m[1].replace(',', '.'));
+              if (Number.isFinite(val)) {
+                if (isEnergy && val > 950) return Math.round(val / 4.184);
+                return val;
+              }
+            }
+          }
+        }
+        const globalRe = new RegExp(labelRegex.source + unitBridge + '(\\d+(?:[.,]\\d+)?)', 'i');
+        const gm = normalized.match(globalRe);
+        if (gm && gm[1]) {
+          const val = parseFloat(gm[1].replace(',', '.'));
+          if (Number.isFinite(val)) {
+            if (isEnergy && val > 950) return Math.round(val / 4.184);
+            return val;
+          }
+        }
+        return null;
+      };
+
+      let pro = spatial?.pro ?? extractLineOrGlobalNum(/(?:белк[а-яёa-z]*|[68]елк[а-яё]*|protein[s]?)/i, false);
+      let fat = spatial?.fat ?? extractLineOrGlobalNum(/(?:жир[а-яёa-z]*|жнр[а-яё]*|total\\s*fat|fat[s]?)/i, false);
+      let carb = spatial?.carb ?? extractLineOrGlobalNum(/(?:углевод[а-яёьa-z]*|total\\s*carbohydrate[s]?|carbohydrate[s]?|carb[s]?)/i, false);
+      let kcal = spatial?.kcal ?? null;
+
+      // Columnar / Lay's capsule fallback: "Белки Жиры Углеводы ... 1,8 г 9,0 г 16 г"
       if (pro === null || fat === null || carb === null) {
         const headerBlock = normalized.match(/(?:белк[а-яё]*|[68]елк[а-яё]*).{0,45}(?:жир[а-яё]*|жнр[а-яё]*).{0,45}(?:углевод[а-яё]*)(.{0,120})/i);
         if (headerBlock && headerBlock[1]) {
@@ -2412,32 +2532,43 @@ service cloud.firestore {
         }
       }
 
-      // 3. Calories: look for "ккал / kcal", fallback to "кДж / kJ / 4.184"
-      let kcal = extractNum(/(\d+(?:[.,]\d+)?)\s*(?:ккал|ккaл|kcal|kkal)/i);
+      // Calories extraction: explicit "374 ккал", "1540/374", "калорийность ... 374", or "1540 кДж"
       if (kcal === null) {
-        kcal = extractNum(/(?:калор[а-яё]*|энерг[а-яё.\s]*ценн[а-яё]*|calories|energy)\s*[:\-=]?\s*(\d+(?:[.,]\d+)?)/i);
+        const explicitKcal = normalized.match(/(\d+(?:[.,]\d+)?)\s*(?:ккал|ккaл|kcal|kkal)\b/i);
+        if (explicitKcal && explicitKcal[1]) {
+          kcal = Math.round(parseFloat(explicitKcal[1].replace(',', '.')));
+        }
       }
       if (kcal === null) {
-        const kj = extractNum(/(\d+(?:[.,]\d+)?)\s*(?:кдж|kj)/i);
-        if (kj !== null && kj > 0) {
-          kcal = Math.round(kj / 4.184);
+        const extractedEnergy = extractLineOrGlobalNum(/(?:калор[а-яё]*|энерг[а-яё.\\s]*ценн[а-яё]*|calories|energy)/i, true);
+        if (extractedEnergy !== null) {
+          kcal = Math.round(extractedEnergy);
+        }
+      }
+      if (kcal === null) {
+        const kj = normalized.match(/(\d+(?:[.,]\d+)?)\s*(?:кдж|kj)\b/i);
+        if (kj && kj[1]) {
+          const kjVal = parseFloat(kj[1].replace(',', '.'));
+          if (kjVal > 0) kcal = Math.round(kjVal / 4.184);
         }
       }
 
-      // 4. Detect serving-only labels like Lay's bottom-right "В 30 г" / "На 30 г"
+      // Detect serving-only labels like Lay's "В 30 г" vs tables with BOTH "На 100 г" and "На порцию 40 г"
       let servingG = null;
+      let portionHintG = null;
       const hasPer100 = /(?:на|в)\s*100\s*(?:г|мл|g|ml)\b/i.test(normalized);
-      if (!hasPer100) {
-        const servMatch = normalized.match(/(?:в|на|порц[а-яё]*)\s*(?:1\s*порц[а-яё]*\s*)?(\d{2,3})\s*(?:г|мл|g|ml)\b/i);
-        if (servMatch && servMatch[1]) {
-          const sVal = parseInt(servMatch[1], 10);
-          if (sVal >= 15 && sVal <= 500 && sVal !== 100) {
-            servingG = sVal;
+      const servMatch = normalized.match(/(?:на\s*порц[а-яё]*|в\s*порц[а-яё]*|порц[а-яё]*|в|на)\s*(?:1\s*порц[а-яё]*\s*)?(\d{2,3})\s*(?:г|мл|g|ml)\b/i);
+      if (servMatch && servMatch[1]) {
+        const sVal = parseInt(servMatch[1], 10);
+        if (sVal >= 15 && sVal <= 500 && sVal !== 100) {
+          if (!hasPer100) {
+            servingG = sVal; // Values in label are per serving (e.g. Lay's "В 30 г") -> scale to 100g
+          } else {
+            portionHintG = sVal; // Table already has "На 100 г" -> keep 100g values & set pack/portion hint (e.g. 40g bar)
           }
         }
       }
 
-      // Scale serving values (e.g. per 30g) to per-100g so portion calculations work accurately
       if (servingG) {
         const factor = 100 / servingG;
         if (kcal !== null) kcal = Math.round(kcal * factor);
@@ -2446,8 +2577,8 @@ service cloud.firestore {
         if (carb !== null) carb = Math.round(carb * factor * 10) / 10;
       }
 
-      // 5. Pack net weight / volume ("Масса нетто 140 г")
-      let packG = null;
+      // Pack net weight / volume ("Масса нетто 140 г" or serving hint "40 г")
+      let packG = portionHintG;
       const packMatch = normalized.match(/(?:масса\s*нетто|объ[её]м|net\s*w(?:eigh)?t)\s*[:\-=]?\s*(\d+(?:[.,]\d+)?)\s*(кг|kg|л|l|г|гр|g|мл|ml)?/i);
       if (packMatch && packMatch[1]) {
         let num = parseFloat(packMatch[1].replace(',', '.'));
@@ -2462,15 +2593,17 @@ service cloud.firestore {
         carbs_g: carb,
         fat_g: fat,
         serving_g: servingG,
+        portion_hint_g: portionHintG,
         pack_size_g: packG
       };
     }
 
-    async function runClientRussianEnglishOCR(ocrDataUrl, onProgress) {
+    async function runClientRussianEnglishOCR(ocrDataUrl, onProgress, psm = '6') {
       if (!window.Tesseract) {
         throw new Error('OCR library unavailable');
       }
       const result = await window.Tesseract.recognize(ocrDataUrl, 'rus+eng', {
+        tessedit_pageseg_mode: psm,
         logger: (m) => {
           if (m.status === 'recognizing text' && typeof m.progress === 'number' && onProgress) {
             onProgress(Math.round(m.progress * 100));
@@ -2478,9 +2611,10 @@ service cloud.firestore {
         }
       });
       const text = result?.data?.text || '';
+      const words = result?.data?.words || [];
       return {
         rawText: text,
-        parsed: parseNutritionLabelText(text)
+        parsed: parseNutritionLabelText(text, words)
       };
     }
 
@@ -2491,28 +2625,32 @@ service cloud.firestore {
       const overlay = document.getElementById('scan-loading-overlay');
       const loadText = document.getElementById('scan-loading-text');
       const loadBar = document.getElementById('scan-loading-bar');
+      const imgEl = document.getElementById('scan-preview-img');
+
       overlay.classList.remove('hidden');
-      loadText.textContent = 'Enhancing Label Contrast...';
-      loadBar.style.width = '12%';
+      loadText.textContent = 'Enhancing Label Contrast... 10%';
+      loadBar.style.width = '10%';
 
       try {
-        const compressedUrl = await compressImageToDataUrl(file, 640, 0.84);
-        scannedPhotoDataUrl = compressedUrl;
-        const imgEl = document.getElementById('scan-preview-img');
-        imgEl.src = compressedUrl;
+        scannedPhotoDataUrl = await compressImageToDataUrl(file, 720, 0.85);
+        imgEl.src = scannedPhotoDataUrl;
         imgEl.classList.remove('hidden');
         document.getElementById('scan-placeholder').classList.add('hidden');
 
-        // Bonus: Try native BarcodeDetector first if barcode is visible in the shot
+        // Optional native BarcodeDetector check before running OCR
         let barcodeProduct = null;
         if ('BarcodeDetector' in window) {
           try {
-            const detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a'] });
-            const barcodes = await detector.detect(imgEl);
-            if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
-              const code = barcodes[0].rawValue;
-              document.getElementById('scan-barcode-input').value = code;
-              barcodeProduct = await fetchOpenFoodFactsByBarcode(code);
+            const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
+            const tempImg = new Image();
+            tempImg.src = scannedPhotoDataUrl;
+            await new Promise((res) => { tempImg.onload = res; tempImg.onerror = res; });
+            if (tempImg.width > 0) {
+              const codes = await detector.detect(tempImg);
+              if (codes && codes.length > 0 && codes[0].rawValue) {
+                document.getElementById('scan-barcode-input').value = codes[0].rawValue;
+                barcodeProduct = await fetchOpenFoodFactsByBarcode(codes[0].rawValue);
+              }
             }
           } catch (e) {}
         }
@@ -2522,20 +2660,20 @@ service cloud.firestore {
           return;
         }
 
-        // Pass 1: Adaptive contrast-stretched grayscale OCR
-        loadText.textContent = 'Reading Russian & English Label... 15%';
+        // Pass 1: Adaptive contrast-stretched grayscale OCR with uniform table block segmentation (PSM 6)
+        loadText.textContent = 'Reading Russian & English Table... 15%';
         loadBar.style.width = '20%';
         const pass1Url = await preprocessImagePixelsForOCR(file, 'stretch');
         let ocrOutcome = await runClientRussianEnglishOCR(pass1Url, (pct) => {
-          loadText.textContent = `Reading Russian & English Label... ${pct}%`;
+          loadText.textContent = `Reading Russian & English Table... ${pct}%`;
           loadBar.style.width = `${Math.max(20, pct)}%`;
-        });
+        }, '6');
 
         let parsed = ocrOutcome.parsed;
         let combinedRaw = ocrOutcome.rawText || '';
         const countMacros = (obj) => [obj?.calories_kcal > 0, obj?.protein_g > 0, obj?.carbs_g > 0, obj?.fat_g > 0].filter(Boolean).length;
 
-        // Pass 2: High-contrast binary threshold if Pass 1 found fewer than 2 values (shiny chip bag foil)
+        // Pass 2: High-contrast binary threshold with auto segmentation (PSM 3) if Pass 1 found fewer than 2 values
         if (countMacros(parsed) < 2) {
           loadText.textContent = 'Retrying High-Contrast Foil Filter...';
           loadBar.style.width = '65%';
@@ -2543,7 +2681,7 @@ service cloud.firestore {
           const pass2Outcome = await runClientRussianEnglishOCR(pass2Url, (pct) => {
             loadText.textContent = `High-Contrast Scan... ${pct}%`;
             loadBar.style.width = `${Math.max(65, pct)}%`;
-          });
+          }, '3');
           if (countMacros(pass2Outcome.parsed) > countMacros(parsed)) {
             parsed = pass2Outcome.parsed;
           }
@@ -2566,7 +2704,7 @@ service cloud.firestore {
         const finalName = (cleanFileName && !/^img|^pxl|^photo|^image|^screenshot/i.test(cleanFileName))
           ? cleanFileName
           : (parsed?.serving_g ? `Scanned Snack (${parsed.serving_g}g serving)` : 'Scanned Product');
-        const packSize = parsed?.pack_size_g ? Math.round(Number(parsed.pack_size_g)) : 140;
+        const packSize = parsed?.pack_size_g ? Math.round(Number(parsed.pack_size_g)) : 100;
 
         document.getElementById('scan-prod-name').value = finalName;
         document.getElementById('scan-pack-size').value = packSize;
@@ -2583,8 +2721,10 @@ service cloud.firestore {
 
         if (parsed?.serving_g) {
           setScanPortionAmount(parsed.serving_g, String(parsed.serving_g), true);
+        } else if (parsed?.portion_hint_g) {
+          setScanPortionAmount(parsed.portion_hint_g, 'pack', true);
         } else {
-          updateScanPortionPreview();
+          setScanPortionAmount(100, '100', true);
         }
         highlightScanMacroBoxes();
 
@@ -2596,7 +2736,8 @@ service cloud.firestore {
           showToast(`Extracted ${kcal} kcal • ${p}g P • ${c}g C • ${f}g F`);
         } else {
           document.getElementById('scan-badge-status').textContent = 'Photo Loaded — Adjust Numbers or Lookup Barcode';
-          showToast('Low contrast on bag — adjust numbers or enter barcode');
+          document.getElementById('ocr-raw-text').classList.remove('hidden');
+          showToast('Low contrast on label — adjust numbers or enter barcode');
         }
       } catch (err) {
         document.getElementById('scan-badge-status').textContent = 'Photo Loaded — Enter Numbers Below';
