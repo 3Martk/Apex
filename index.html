@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <title>APEX</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -419,230 +420,224 @@
     <main id="main-scroll" class="scroll-viewport">
 
       <!-- ================================================================= -->
-      <!-- TAB 1: FUEL (CALORIES, PROTEIN, TARGET CALCULATOR & DATED LOG)    -->
+      <!-- TAB 1: FUEL (CALORIES, PROTEIN RINGS & TARGET CALCULATOR)         -->
       <!-- ================================================================= -->
       <section id="panel-dashboard" class="tab-panel active space-y-4">
         
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
           
-          <!-- Left 7 Cols: Animated Calorie & Protein Rings + Macro Bars -->
+          <!-- Left 7 Cols: Live Telemetry Rings + Carbs/Fat Bars -->
           <div class="lg:col-span-7 glass-card rounded-3xl p-4 sm:p-6 flex flex-col justify-between gap-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--accent);">Daily Fuel</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--accent);">Daily Fuel Telemetry</span>
                 <h1 class="text-xl sm:text-2xl font-extrabold mt-0.5">Calories & Macros</h1>
               </div>
-              <div class="flex items-center gap-2">
-                <button type="button" onclick="handleTabClick('catalog')" class="pressable px-3.5 py-2 rounded-xl text-xs font-extrabold pill-active">+ Add Food</button>
-                <button type="button" onclick="openSheet('sheet-reset-day')" class="pressable px-3 py-2 rounded-xl text-xs font-bold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">Reset</button>
+
+              <!-- Date Switcher Pill -->
+              <div class="flex items-center gap-1.5 px-2 py-1 rounded-full border" style="border-color: var(--border-subtle); background: var(--bg-input);">
+                <button type="button" onclick="shiftLogDate(-1)" class="stepper-btn !w-7 !h-7 text-xs" aria-label="Previous Day">‹</button>
+                <button type="button" onclick="resetLogDateToday()" id="log-date-label" class="pressable px-2 text-xs font-extrabold tabular-nums">Today</button>
+                <button type="button" onclick="shiftLogDate(1)" class="stepper-btn !w-7 !h-7 text-xs" aria-label="Next Day">›</button>
               </div>
             </div>
 
-            <!-- Dual Animated Rings -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <!-- Dual Radial Progress Rings -->
+            <div class="grid grid-cols-2 gap-3 sm:gap-5">
               <!-- Calories Ring -->
-              <div class="glass-card rounded-2xl p-4 flex items-center gap-3.5">
-                <div class="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0 flex items-center justify-center">
-                  <svg class="w-full h-full" viewBox="0 0 100 100">
-                    <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="8" />
-                    <circle id="ring-kcal" class="ring-arc" cx="50" cy="50" r="42" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="263.89" stroke-dashoffset="263.89" />
+              <div class="glass-card rounded-2xl p-3.5 sm:p-4 flex flex-col items-center text-center">
+                <div class="relative w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center">
+                  <svg class="w-full h-full" viewBox="0 0 128 128">
+                    <circle cx="64" cy="64" r="54" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="10" />
+                    <circle id="kcal-ring" class="ring-arc" cx="64" cy="64" r="54" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-dasharray="339.29" stroke-dashoffset="339.29" />
                   </svg>
-                  <span id="ring-kcal-pct" class="absolute tabular-nums text-xs sm:text-sm font-extrabold">0%</span>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center">
+                    <span id="kcal-eaten" class="tabular-nums text-xl sm:text-2xl font-extrabold">0</span>
+                    <span class="text-[10px] font-bold uppercase" style="color: var(--text-secondary);">/ <span id="kcal-target" class="tabular-nums">2650</span> kcal</span>
+                  </div>
                 </div>
-                <div class="min-w-0 flex-1">
-                  <div class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Calories</div>
-                  <div id="dash-kcal-eaten" class="tabular-nums text-2xl font-extrabold mt-0.5 truncate">0</div>
-                  <div class="tabular-nums text-xs mt-0.5" style="color: var(--text-secondary);">Goal: <strong id="dash-kcal-goal">2750</strong> kcal</div>
-                  <div id="dash-kcal-rem" class="tabular-nums text-xs font-bold mt-0.5" style="color: var(--accent);">2750 kcal left</div>
-                </div>
+                <div class="mt-2 text-xs font-extrabold">Energy Intake</div>
+                <div id="kcal-rem" class="tabular-nums text-[11px] font-bold mt-0.5" style="color: var(--accent);">2650 kcal left</div>
               </div>
 
               <!-- Protein Ring -->
-              <div class="glass-card rounded-2xl p-4 flex items-center gap-3.5">
-                <div class="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0 flex items-center justify-center">
-                  <svg class="w-full h-full" viewBox="0 0 100 100">
-                    <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="8" />
-                    <circle id="ring-pro" class="ring-arc" cx="50" cy="50" r="42" fill="none" stroke="var(--accent-2)" stroke-width="8" stroke-linecap="round" stroke-dasharray="263.89" stroke-dashoffset="263.89" />
+              <div class="glass-card rounded-2xl p-3.5 sm:p-4 flex flex-col items-center text-center">
+                <div class="relative w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center">
+                  <svg class="w-full h-full" viewBox="0 0 128 128">
+                    <circle cx="64" cy="64" r="54" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="10" />
+                    <circle id="pro-ring" class="ring-arc" cx="64" cy="64" r="54" fill="none" stroke="var(--accent-2)" stroke-width="10" stroke-linecap="round" stroke-dasharray="339.29" stroke-dashoffset="339.29" />
                   </svg>
-                  <span id="ring-pro-pct" class="absolute tabular-nums text-xs sm:text-sm font-extrabold">0%</span>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center">
+                    <span id="pro-eaten" class="tabular-nums text-xl sm:text-2xl font-extrabold">0g</span>
+                    <span class="text-[10px] font-bold uppercase" style="color: var(--text-secondary);">/ <span id="pro-target" class="tabular-nums">145</span>g</span>
+                  </div>
                 </div>
-                <div class="min-w-0 flex-1">
-                  <div class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--text-secondary);">Protein</div>
-                  <div class="tabular-nums text-2xl font-extrabold mt-0.5 truncate"><span id="dash-pro-eaten">0</span>g</div>
-                  <div class="tabular-nums text-xs mt-0.5" style="color: var(--text-secondary);">Goal: <strong id="dash-pro-goal">145</strong>g</div>
-                  <div id="dash-pro-rem" class="tabular-nums text-xs font-bold mt-0.5" style="color: var(--accent-2);">145g left</div>
-                </div>
+                <div class="mt-2 text-xs font-extrabold">Protein Synthesis</div>
+                <div id="pro-rem" class="tabular-nums text-[11px] font-bold mt-0.5" style="color: var(--accent-2);">145g left</div>
               </div>
             </div>
 
             <!-- Carbs & Fats Progress Bars -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div class="glass-card rounded-2xl p-3.5">
-                <div class="flex items-center justify-between text-xs font-bold mb-2">
-                  <span class="uppercase tracking-wider text-amber-400">Carbohydrates</span>
-                  <span class="tabular-nums"><span id="dash-carb-eaten">0</span> / <span id="dash-carb-goal">365</span>g</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="glass-card rounded-2xl p-3 space-y-1.5">
+                <div class="flex items-center justify-between text-xs font-extrabold">
+                  <span class="text-amber-400">Carbohydrates</span>
+                  <span class="tabular-nums"><span id="carb-eaten">0</span> / <span id="carb-target">340</span>g</span>
                 </div>
-                <div class="h-2.5 w-full rounded-full overflow-hidden" style="background: rgba(148,163,184,0.16);">
-                  <div id="bar-carb" class="h-full rounded-full bg-amber-400 transition-all duration-300" style="width: 0%"></div>
+                <div class="h-2 w-full rounded-full overflow-hidden" style="background: rgba(148,163,184,0.16);">
+                  <div id="carb-bar" class="h-full rounded-full bg-amber-400 transition-all duration-300" style="width: 0%"></div>
                 </div>
               </div>
 
-              <div class="glass-card rounded-2xl p-3.5">
-                <div class="flex items-center justify-between text-xs font-bold mb-2">
-                  <span class="uppercase tracking-wider text-purple-400">Dietary Fats</span>
-                  <span class="tabular-nums"><span id="dash-fat-eaten">0</span> / <span id="dash-fat-goal">79</span>g</span>
+              <div class="glass-card rounded-2xl p-3 space-y-1.5">
+                <div class="flex items-center justify-between text-xs font-extrabold">
+                  <span class="text-purple-400">Healthy Fats</span>
+                  <span class="tabular-nums"><span id="fat-eaten">0</span> / <span id="fat-target">75</span>g</span>
                 </div>
-                <div class="h-2.5 w-full rounded-full overflow-hidden" style="background: rgba(148,163,184,0.16);">
-                  <div id="bar-fat" class="h-full rounded-full bg-purple-400 transition-all duration-300" style="width: 0%"></div>
+                <div class="h-2 w-full rounded-full overflow-hidden" style="background: rgba(148,163,184,0.16);">
+                  <div id="fat-bar" class="h-full rounded-full bg-purple-400 transition-all duration-300" style="width: 0%"></div>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Right 5 Cols: Macro Target Calculator (Custom Glass Steppers & Pills) -->
+          <!-- Right 5 Cols: Macro Target Calculator (Custom Steppers + Bottom Sheet Picker) -->
           <div class="lg:col-span-5 glass-card rounded-3xl p-4 sm:p-6 flex flex-col justify-between gap-3.5">
-            <div>
-              <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--accent-2);">Mifflin-St Jeor Calculator</span>
-              <h2 class="text-lg sm:text-xl font-extrabold mt-0.5">Macro Targets</h2>
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--accent-2);">Physique Engine</span>
+                <h2 class="text-lg sm:text-xl font-extrabold mt-0.5">Target Calculator</h2>
+              </div>
+
+              <!-- Sex Segmented Control -->
+              <div class="flex items-center gap-1 p-1 rounded-xl border" style="border-color: var(--border-subtle); background: var(--bg-input);">
+                <button type="button" onclick="setProfileSex('male')" data-sex="male" class="sex-pill pressable px-2.5 py-1 rounded-lg text-[11px] font-extrabold pill-active">Male</button>
+                <button type="button" onclick="setProfileSex('female')" data-sex="female" class="sex-pill pressable px-2.5 py-1 rounded-lg text-[11px] font-bold" style="color: var(--text-secondary);">Female</button>
+              </div>
             </div>
 
-            <!-- Custom Glass - / + Steppers for Weight, Height, Age -->
+            <!-- Goal Segmented Control -->
+            <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl border" style="border-color: var(--border-subtle); background: var(--bg-input);">
+              <button type="button" onclick="setProfileGoal('cut')" data-goal="cut" class="goal-pill pressable py-1.5 rounded-xl text-xs font-bold" style="color: var(--text-secondary);">Cut (−450)</button>
+              <button type="button" onclick="setProfileGoal('maintain')" data-goal="maintain" class="goal-pill pressable py-1.5 rounded-xl text-xs font-bold" style="color: var(--text-secondary);">Maintain</button>
+              <button type="button" onclick="setProfileGoal('bulk')" data-goal="bulk" class="goal-pill pressable py-1.5 rounded-xl text-xs font-extrabold pill-active">Lean Bulk</button>
+            </div>
+
+            <!-- Weight / Height / Age Custom - / + Steppers -->
             <div class="grid grid-cols-3 gap-2">
               <div class="glass-card rounded-2xl p-2.5 text-center">
-                <div class="text-[10px] font-bold uppercase mb-1.5" style="color: var(--text-secondary);">Weight (kg)</div>
+                <div class="text-[10px] font-bold uppercase mb-1" style="color: var(--text-secondary);">Weight (kg)</div>
                 <div class="flex items-center justify-between gap-1">
-                  <button type="button" onclick="stepProfileField('prof-weight', -1, 35, 250)" class="stepper-btn !w-7 !h-7 text-sm">−</button>
+                  <button type="button" onclick="stepProfileField('prof-weight', -1, 35, 250)" class="stepper-btn !w-7 !h-7 text-xs">−</button>
                   <input id="prof-weight" type="number" inputmode="decimal" value="66" oninput="computeMacroPreview()" class="tabular-nums w-full text-center bg-transparent text-sm font-extrabold focus:outline-none" />
-                  <button type="button" onclick="stepProfileField('prof-weight', 1, 35, 250)" class="stepper-btn !w-7 !h-7 text-sm">+</button>
+                  <button type="button" onclick="stepProfileField('prof-weight', 1, 35, 250)" class="stepper-btn !w-7 !h-7 text-xs">+</button>
                 </div>
               </div>
 
               <div class="glass-card rounded-2xl p-2.5 text-center">
-                <div class="text-[10px] font-bold uppercase mb-1.5" style="color: var(--text-secondary);">Height (cm)</div>
+                <div class="text-[10px] font-bold uppercase mb-1" style="color: var(--text-secondary);">Height (cm)</div>
                 <div class="flex items-center justify-between gap-1">
-                  <button type="button" onclick="stepProfileField('prof-height', -1, 120, 230)" class="stepper-btn !w-7 !h-7 text-sm">−</button>
+                  <button type="button" onclick="stepProfileField('prof-height', -1, 130, 230)" class="stepper-btn !w-7 !h-7 text-xs">−</button>
                   <input id="prof-height" type="number" inputmode="numeric" value="183" oninput="computeMacroPreview()" class="tabular-nums w-full text-center bg-transparent text-sm font-extrabold focus:outline-none" />
-                  <button type="button" onclick="stepProfileField('prof-height', 1, 120, 230)" class="stepper-btn !w-7 !h-7 text-sm">+</button>
+                  <button type="button" onclick="stepProfileField('prof-height', 1, 130, 230)" class="stepper-btn !w-7 !h-7 text-xs">+</button>
                 </div>
               </div>
 
               <div class="glass-card rounded-2xl p-2.5 text-center">
-                <div class="text-[10px] font-bold uppercase mb-1.5" style="color: var(--text-secondary);">Age (yrs)</div>
+                <div class="text-[10px] font-bold uppercase mb-1" style="color: var(--text-secondary);">Age (yrs)</div>
                 <div class="flex items-center justify-between gap-1">
-                  <button type="button" onclick="stepProfileField('prof-age', -1, 14, 90)" class="stepper-btn !w-7 !h-7 text-sm">−</button>
+                  <button type="button" onclick="stepProfileField('prof-age', -1, 14, 90)" class="stepper-btn !w-7 !h-7 text-xs">−</button>
                   <input id="prof-age" type="number" inputmode="numeric" value="20" oninput="computeMacroPreview()" class="tabular-nums w-full text-center bg-transparent text-sm font-extrabold focus:outline-none" />
-                  <button type="button" onclick="stepProfileField('prof-age', 1, 14, 90)" class="stepper-btn !w-7 !h-7 text-sm">+</button>
+                  <button type="button" onclick="stepProfileField('prof-age', 1, 14, 90)" class="stepper-btn !w-7 !h-7 text-xs">+</button>
                 </div>
               </div>
             </div>
 
-            <!-- Sex & Activity Custom Bottom-Sheet Picker -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <!-- Custom Glass Activity Level Trigger (Zero Native <select>) -->
+            <button type="button" onclick="openActivityPicker()" class="glass-input pressable w-full rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-left">
               <div>
-                <label class="block text-[10px] font-bold uppercase mb-1" style="color: var(--text-secondary);">Sex</label>
-                <div class="grid grid-cols-2 gap-1 p-1 rounded-xl border" style="border-color: var(--border-subtle); background: var(--bg-input);">
-                  <button type="button" onclick="setProfileSex('male')" data-sex="male" class="sex-pill pressable py-1.5 rounded-lg text-xs font-extrabold pill-active">Male</button>
-                  <button type="button" onclick="setProfileSex('female')" data-sex="female" class="sex-pill pressable py-1.5 rounded-lg text-xs font-bold" style="color: var(--text-secondary);">Female</button>
-                </div>
+                <div class="text-[10px] font-bold uppercase" style="color: var(--text-secondary);">Activity Multiplier</div>
+                <div id="activity-picker-label" class="text-xs font-extrabold mt-0.5">Moderate (3–5x Gym / Week)</div>
               </div>
+              <span class="text-xs font-extrabold px-2 py-1 rounded-lg pill-soft">Change</span>
+            </button>
 
-              <div>
-                <label class="block text-[10px] font-bold uppercase mb-1" style="color: var(--text-secondary);">Activity Level</label>
-                <button type="button" onclick="openActivityPicker()" class="glass-input pressable w-full rounded-xl px-3 py-2 text-xs font-bold flex items-center justify-between gap-2 text-left">
-                  <span id="activity-picker-label" class="truncate">Moderate (4–5x/wk)</span>
-                  <svg class="w-3.5 h-3.5 shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-                </button>
-              </div>
-            </div>
-
-            <!-- Bulk / Maintain / Cut Pills -->
-            <div>
-              <label class="block text-[10px] font-bold uppercase mb-1" style="color: var(--text-secondary);">Goal Phase</label>
-              <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl border" style="border-color: var(--border-subtle); background: var(--bg-input);">
-                <button type="button" onclick="setProfileGoal('bulk')" data-goal="bulk" class="goal-pill pressable py-1.5 rounded-lg text-xs font-extrabold pill-active">Bulk</button>
-                <button type="button" onclick="setProfileGoal('maintain')" data-goal="maintain" class="goal-pill pressable py-1.5 rounded-lg text-xs font-bold" style="color: var(--text-secondary);">Maintain</button>
-                <button type="button" onclick="setProfileGoal('cut')" data-goal="cut" class="goal-pill pressable py-1.5 rounded-lg text-xs font-bold" style="color: var(--text-secondary);">Cut</button>
-              </div>
-            </div>
-
-            <!-- Preview Strip -->
+            <!-- Computed Target Preview Strip -->
             <div class="grid grid-cols-4 gap-1.5 text-center tabular-nums">
-              <div class="glass-card rounded-xl py-2 px-1">
-                <div id="prev-kcal" class="text-xs sm:text-sm font-extrabold">2750</div>
+              <div class="glass-card rounded-xl py-2">
+                <div id="prev-kcal" class="text-xs sm:text-sm font-extrabold">2650</div>
                 <div class="text-[9px] font-bold" style="color: var(--text-secondary);">KCAL</div>
               </div>
-              <div class="glass-card rounded-xl py-2 px-1">
+              <div class="glass-card rounded-xl py-2">
                 <div id="prev-pro" class="text-xs sm:text-sm font-extrabold" style="color: var(--accent-2);">145g</div>
                 <div class="text-[9px] font-bold" style="color: var(--text-secondary);">PRO</div>
               </div>
-              <div class="glass-card rounded-xl py-2 px-1">
-                <div id="prev-carb" class="text-xs sm:text-sm font-extrabold text-amber-400">365g</div>
+              <div class="glass-card rounded-xl py-2">
+                <div id="prev-carb" class="text-xs sm:text-sm font-extrabold text-amber-400">340g</div>
                 <div class="text-[9px] font-bold" style="color: var(--text-secondary);">CARB</div>
               </div>
-              <div class="glass-card rounded-xl py-2 px-1">
-                <div id="prev-fat" class="text-xs sm:text-sm font-extrabold text-purple-400">79g</div>
+              <div class="glass-card rounded-xl py-2">
+                <div id="prev-fat" class="text-xs sm:text-sm font-extrabold text-purple-400">75g</div>
                 <div class="text-[9px] font-bold" style="color: var(--text-secondary);">FAT</div>
               </div>
             </div>
 
-            <button type="button" onclick="applyCalculatedTargets()" class="pressable pill-active w-full py-2.5 rounded-2xl text-xs font-extrabold">
+            <button type="button" onclick="applyCalculatedTargets()" class="pressable pill-active w-full py-3 rounded-2xl text-xs sm:text-sm font-extrabold">
               Apply Targets
             </button>
           </div>
-
         </div>
 
-        <!-- Dated Food Log -->
-        <div class="glass-card rounded-3xl p-4 sm:p-6 space-y-3.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-base sm:text-lg font-extrabold">Fuel Log</h2>
-              <p class="text-xs" style="color: var(--text-secondary);">Tap − / + to adjust portions or ✕ to remove</p>
+        <!-- Daily Meal Log Card -->
+        <div class="glass-card rounded-3xl p-4 sm:p-6 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base sm:text-lg font-extrabold">Logged Fuel</h2>
+              <span id="log-count-badge" class="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full pill-soft">0 items</span>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <!-- Date Switcher Pill -->
-              <div class="flex items-center gap-1 px-1.5 py-1 rounded-xl border" style="border-color: var(--border-subtle); background: var(--bg-input);">
-                <button type="button" onclick="shiftLogDate(-1)" aria-label="Previous Day" class="stepper-btn !w-7 !h-7 text-xs">‹</button>
-                <button type="button" onclick="resetLogDateToday()" id="active-date-label" class="pressable px-2.5 py-1 rounded-lg text-[11px] font-mono font-extrabold">Today</button>
-                <button type="button" onclick="shiftLogDate(1)" aria-label="Next Day" class="stepper-btn !w-7 !h-7 text-xs">›</button>
-              </div>
-              <button type="button" onclick="handleTabClick('scan')" class="pressable pill-soft px-3 py-1.5 rounded-xl text-xs font-extrabold">Scan Label</button>
-              <button type="button" onclick="handleTabClick('catalog')" class="pressable pill-active px-3 py-1.5 rounded-xl text-xs font-extrabold">+ Quick Add</button>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="handleTabClick('catalog')" class="pressable pill-soft px-3 py-1.5 rounded-xl text-xs font-extrabold">+ Add Food</button>
+              <button type="button" onclick="openSheet('sheet-reset-day')" class="pressable px-2.5 py-1.5 rounded-xl text-xs font-bold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">Reset</button>
             </div>
           </div>
 
-          <div id="today-log-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-            <!-- Rendered dynamically -->
-          </div>
+          <div id="daily-log-list" class="space-y-2"></div>
         </div>
 
       </section>
 
       <!-- ================================================================= -->
-      <!-- TAB 2: RUSSIAN GROCERY & FAST-FOOD CATALOG (COMPACT GRID + SHELF) -->
+      <!-- TAB 2: PANTRY (RUSSIAN SUPERMARKETS, RESTAURANTS & LIVE DB)       -->
       <!-- ================================================================= -->
       <section id="panel-catalog" class="tab-panel space-y-3.5">
         
-        <!-- Sticky Compact Search & Store Filter Bar -->
-        <div class="sticky top-0 z-20 glass-chrome rounded-3xl p-3.5 sm:p-4 space-y-2.5">
-          <div class="flex items-center gap-2">
-            <div class="relative flex-1">
-              <input id="catalog-search-input" type="text" oninput="onCatalogSearchInput()" onkeydown="if(event.key==='Enter') runLiveRussiaSearch()" placeholder="Search Magnit, Pyaterochka, K&B, Rostic's, Vkusno, Burger King..." class="glass-input w-full rounded-xl pl-9 pr-3 py-2.5 text-xs sm:text-sm font-semibold" />
-              <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 opacity-60" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-                <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
-              </svg>
+        <!-- Compact Search & Store Filter Bar -->
+        <div class="glass-card rounded-3xl p-3.5 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--accent);">Magnit • Pyaterochka • K&B • Rostic's</span>
+              <h2 class="text-lg sm:text-xl font-extrabold mt-0.5">Russian Food Pantry</h2>
             </div>
 
-            <!-- View Mode Toggle: 2-Col Compact Grid vs Horizontal Shelf View -->
-            <div class="flex items-center p-1 rounded-xl border shrink-0" style="border-color: var(--border-subtle); background: var(--bg-input);">
-              <button type="button" onclick="setCatalogViewMode('grid')" id="view-btn-grid" title="Compact 2-Column Grid" class="pressable px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold pill-active">Grid</button>
-              <button type="button" onclick="setCatalogViewMode('shelf')" id="view-btn-shelf" title="Horizontal Store Shelves" class="pressable px-2.5 py-1.5 rounded-lg text-[11px] font-bold" style="color: var(--text-secondary);">Shelf</button>
+            <!-- Grid vs Horizontal Shelf Toggle -->
+            <div class="flex items-center gap-1 p-1 rounded-xl border" style="border-color: var(--border-subtle); background: var(--bg-input);">
+              <button type="button" onclick="setCatalogViewMode('grid')" data-cat-view="grid" class="cat-view-pill pressable px-2.5 py-1 rounded-lg text-[11px] font-extrabold pill-active">2-Col Grid</button>
+              <button type="button" onclick="setCatalogViewMode('shelf')" data-cat-view="shelf" class="cat-view-pill pressable px-2.5 py-1 rounded-lg text-[11px] font-bold" style="color: var(--text-secondary);">Store Shelf</button>
             </div>
           </div>
 
-          <!-- Horizontal Scrollable Store Filter Pills -->
-          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <!-- Search Input + Live Russia OpenFoodFacts Button -->
+          <div class="flex items-center gap-2">
+            <input id="catalog-search" type="search" placeholder="Search tvorog, chicken, milk, Rostic's, Whopper..." oninput="onCatalogSearchInput()" class="glass-input flex-1 rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold" />
+            <button type="button" onclick="runLiveRussiaSearch()" class="pressable pill-soft px-3.5 py-2.5 rounded-2xl text-xs font-extrabold shrink-0">
+              Russia DB
+            </button>
+          </div>
+
+          <!-- Store Filter Pills -->
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             <button type="button" onclick="selectStoreFilter('All')" data-store="All" class="store-pill pressable shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold pill-active">All (40)</button>
+            <button type="button" onclick="selectStoreFilter('My Saved')" data-store="My Saved" class="store-pill pressable shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">My Saved</button>
             <button type="button" onclick="selectStoreFilter('Magnit')" data-store="Magnit" class="store-pill pressable shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">Magnit</button>
             <button type="button" onclick="selectStoreFilter('Pyaterochka')" data-store="Pyaterochka" class="store-pill pressable shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">Pyaterochka</button>
             <button type="button" onclick="selectStoreFilter('K&B')" data-store="K&B" class="store-pill pressable shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">K&B</button>
@@ -650,34 +645,25 @@
             <button type="button" onclick="selectStoreFilter('Vkusno')" data-store="Vkusno" class="store-pill pressable shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">Vkusno</button>
             <button type="button" onclick="selectStoreFilter('Burger King')" data-store="Burger King" class="store-pill pressable shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">Burger King</button>
             <button type="button" onclick="selectStoreFilter('Supps')" data-store="Supps" class="store-pill pressable shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">Supps</button>
-            <button type="button" onclick="selectStoreFilter('My Saved')" data-store="My Saved" class="store-pill pressable shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">My Saved</button>
-          </div>
-
-          <!-- Live Russia Open Food Facts DB Search Bar -->
-          <div class="flex items-center justify-between gap-2 pt-0.5">
-            <span class="text-[11px] font-semibold truncate" style="color: var(--text-secondary);">Need any barcode or Russian retail item?</span>
-            <button type="button" onclick="runLiveRussiaSearch()" class="pressable pill-soft px-3 py-1.5 rounded-xl text-[11px] font-extrabold shrink-0">
-              Live Russia DB Search
-            </button>
           </div>
         </div>
 
-        <!-- Live Open Food Facts Russia Results Drawer -->
-        <div id="live-russia-drawer" class="hidden glass-card rounded-3xl p-4 space-y-3">
+        <!-- Live OpenFoodFacts Russia Search Results -->
+        <div id="live-russia-box" class="hidden glass-card rounded-3xl p-3.5 sm:p-4 space-y-2.5">
           <div class="flex items-center justify-between">
-            <span id="live-russia-status" class="text-xs font-extrabold" style="color: var(--accent);">Searching Open Food Facts Russia...</span>
-            <button type="button" onclick="document.getElementById('live-russia-drawer').classList.add('hidden')" class="pressable text-xs font-bold px-2.5 py-1 rounded-lg border" style="border-color: var(--border-subtle);">Close</button>
+            <span id="live-russia-status" class="text-xs font-extrabold" style="color: var(--accent);">Searching OpenFoodFacts Russia...</span>
+            <button type="button" onclick="document.getElementById('live-russia-box').classList.add('hidden')" class="text-xs font-bold" style="color: var(--text-secondary);">Close</button>
           </div>
           <div id="live-russia-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5"></div>
         </div>
 
-        <!-- Catalog Container (Compact 2-Col Mobile Grid OR Horizontal Store Shelves) -->
-        <div id="catalog-content-container"></div>
+        <!-- Main Pantry Products Container -->
+        <div id="catalog-items-container"></div>
 
       </section>
 
       <!-- ================================================================= -->
-      <!-- TAB 3: AI + OCR NUTRITION LABEL SCANNER (ALL 4 MACROS FIXED)      -->
+      <!-- TAB 3: AI + OCR NUTRITION LABEL SCANNER (RUS + ENG GITHUB READY)  -->
       <!-- ================================================================= -->
       <section id="panel-scan" class="tab-panel space-y-4">
         
@@ -686,10 +672,10 @@
           <!-- Left 5 Cols: Camera / Photo Upload + 1-Tap Russian Milk Demo -->
           <div class="lg:col-span-5 glass-card rounded-3xl p-4 sm:p-6 flex flex-col justify-between gap-4">
             <div>
-              <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--accent);">Multimodal Vision + Atwater Math</span>
-              <h2 class="text-xl font-extrabold mt-0.5">AI Nutrition Label Scanner</h2>
+              <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--accent);">Russian & English Label OCR</span>
+              <h2 class="text-xl font-extrabold mt-0.5">Nutrition Label Scanner</h2>
               <p class="text-xs mt-1 leading-relaxed" style="color: var(--text-secondary);">
-                Snap or upload any nutrition table (Russian <span class="font-semibold">Белки / Жиры / Углеводы / ккал</span> or English). Extracts all 4 macros per 100g/100ml and converts kJ to kcal automatically.
+                Snap or upload any product label in <span class="font-semibold">Russian (Белки / Жиры / Углеводы / ккал)</span> or <span class="font-semibold">English</span>. Works directly in your browser and converts kJ to kcal automatically.
               </p>
             </div>
 
@@ -704,13 +690,16 @@
                   </svg>
                 </div>
                 <div class="text-xs font-extrabold">Tap below to snap label or test demo</div>
-                <div class="text-[11px]" style="color: var(--text-secondary);">Supports Cyrillic & English nutrition facts</div>
+                <div class="text-[11px]" style="color: var(--text-secondary);">Supports Cyrillic (RU) & English nutrition tables</div>
               </div>
 
               <!-- Loading Overlay -->
-              <div id="scan-loading-overlay" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center gap-2 p-4">
+              <div id="scan-loading-overlay" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center gap-2.5 p-4">
                 <div class="w-8 h-8 rounded-full border-2 border-t-transparent animate-spin" style="border-color: var(--accent); border-top-color: transparent;"></div>
-                <span id="scan-loading-text" class="text-xs font-extrabold" style="color: var(--accent);">Analyzing Nutrition Facts...</span>
+                <span id="scan-loading-text" class="text-xs font-extrabold" style="color: var(--accent);">Reading Russian & English Label...</span>
+                <div class="w-40 h-1.5 rounded-full overflow-hidden bg-white/15">
+                  <div id="scan-loading-bar" class="h-full rounded-full transition-all duration-200" style="width: 15%; background: var(--accent);"></div>
+                </div>
               </div>
             </div>
 
@@ -738,86 +727,92 @@
                 <span id="scan-badge-status" class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--accent-2);">Per 100g / 100ml Values</span>
                 <h3 class="text-lg sm:text-xl font-extrabold mt-0.5">Nutrition Breakdown & Portion</h3>
               </div>
-              <button type="button" onclick="recalculateAtwaterCalories()" class="pressable px-3 py-1.5 rounded-xl text-[11px] font-extrabold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">
-                Verify Atwater kcal
-              </button>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="recalculateAtwaterCalories(false)" class="pressable px-3 py-1.5 rounded-xl text-[11px] font-extrabold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">
+                  Calc kcal from P/C/F
+                </button>
+                <button type="button" onclick="clearScannerFields()" class="pressable px-2.5 py-1.5 rounded-xl text-[11px] font-bold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">
+                  Clear
+                </button>
+              </div>
             </div>
 
-            <!-- Product Name & Store Pill -->
+            <!-- Product Name & Pack Size -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div class="sm:col-span-2">
                 <label class="block text-[10px] font-bold uppercase mb-1" style="color: var(--text-secondary);">Product Name</label>
-                <input id="scan-prod-name" type="text" placeholder="e.g. Prostokvashino Milk 2.5%" class="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold" />
+                <input id="scan-prod-name" type="text" placeholder="e.g. Savushkin Tvorog 5% or Milk 2.5%" class="glass-input w-full rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold" />
               </div>
               <div>
                 <label class="block text-[10px] font-bold uppercase mb-1" style="color: var(--text-secondary);">Pack Size (g/ml)</label>
-                <input id="scan-pack-size" type="number" inputmode="numeric" value="930" class="glass-input tabular-nums w-full rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-extrabold" />
+                <input id="scan-pack-size" type="number" inputmode="numeric" value="100" oninput="onPackSizeChanged()" class="glass-input tabular-nums w-full rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-extrabold" />
               </div>
             </div>
 
             <!-- All 4 Macros per 100g / 100ml with Custom - / + Steppers -->
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div class="glass-card rounded-2xl p-3">
+              <div id="box-scan-kcal" class="glass-card rounded-2xl p-3">
                 <div class="text-[10px] font-bold uppercase mb-1.5" style="color: var(--accent);">Calories / 100g</div>
                 <div class="flex items-center justify-between gap-1">
                   <button type="button" onclick="stepScanMacro('scan-kcal-100', -5)" class="stepper-btn !w-7 !h-7 text-sm">−</button>
-                  <input id="scan-kcal-100" type="number" inputmode="decimal" value="53" oninput="updateScanPortionPreview()" class="tabular-nums w-full text-center bg-transparent text-sm sm:text-base font-extrabold focus:outline-none" />
+                  <input id="scan-kcal-100" type="number" inputmode="decimal" value="0" oninput="onScanMacroEdited()" class="tabular-nums w-full text-center bg-transparent text-sm sm:text-base font-extrabold focus:outline-none" />
                   <button type="button" onclick="stepScanMacro('scan-kcal-100', 5)" class="stepper-btn !w-7 !h-7 text-sm">+</button>
                 </div>
               </div>
 
-              <div class="glass-card rounded-2xl p-3">
+              <div id="box-scan-pro" class="glass-card rounded-2xl p-3">
                 <div class="text-[10px] font-bold uppercase mb-1.5" style="color: var(--accent-2);">Protein (g)</div>
                 <div class="flex items-center justify-between gap-1">
                   <button type="button" onclick="stepScanMacro('scan-pro-100', -0.5)" class="stepper-btn !w-7 !h-7 text-sm">−</button>
-                  <input id="scan-pro-100" type="number" inputmode="decimal" value="2.8" oninput="onScanMacroEdited()" class="tabular-nums w-full text-center bg-transparent text-sm sm:text-base font-extrabold focus:outline-none" />
+                  <input id="scan-pro-100" type="number" inputmode="decimal" value="0" oninput="onScanMacroEdited()" class="tabular-nums w-full text-center bg-transparent text-sm sm:text-base font-extrabold focus:outline-none" />
                   <button type="button" onclick="stepScanMacro('scan-pro-100', 0.5)" class="stepper-btn !w-7 !h-7 text-sm">+</button>
                 </div>
               </div>
 
-              <div class="glass-card rounded-2xl p-3">
+              <div id="box-scan-carb" class="glass-card rounded-2xl p-3">
                 <div class="text-[10px] font-bold uppercase mb-1.5 text-amber-400">Carbs (g)</div>
                 <div class="flex items-center justify-between gap-1">
                   <button type="button" onclick="stepScanMacro('scan-carb-100', -0.5)" class="stepper-btn !w-7 !h-7 text-sm">−</button>
-                  <input id="scan-carb-100" type="number" inputmode="decimal" value="4.7" oninput="onScanMacroEdited()" class="tabular-nums w-full text-center bg-transparent text-sm sm:text-base font-extrabold focus:outline-none" />
+                  <input id="scan-carb-100" type="number" inputmode="decimal" value="0" oninput="onScanMacroEdited()" class="tabular-nums w-full text-center bg-transparent text-sm sm:text-base font-extrabold focus:outline-none" />
                   <button type="button" onclick="stepScanMacro('scan-carb-100', 0.5)" class="stepper-btn !w-7 !h-7 text-sm">+</button>
                 </div>
               </div>
 
-              <div class="glass-card rounded-2xl p-3">
+              <div id="box-scan-fat" class="glass-card rounded-2xl p-3">
                 <div class="text-[10px] font-bold uppercase mb-1.5 text-purple-400">Fat (g)</div>
                 <div class="flex items-center justify-between gap-1">
                   <button type="button" onclick="stepScanMacro('scan-fat-100', -0.5)" class="stepper-btn !w-7 !h-7 text-sm">−</button>
-                  <input id="scan-fat-100" type="number" inputmode="decimal" value="2.5" oninput="onScanMacroEdited()" class="tabular-nums w-full text-center bg-transparent text-sm sm:text-base font-extrabold focus:outline-none" />
+                  <input id="scan-fat-100" type="number" inputmode="decimal" value="0" oninput="onScanMacroEdited()" class="tabular-nums w-full text-center bg-transparent text-sm sm:text-base font-extrabold focus:outline-none" />
                   <button type="button" onclick="stepScanMacro('scan-fat-100', 0.5)" class="stepper-btn !w-7 !h-7 text-sm">+</button>
                 </div>
               </div>
             </div>
 
-            <!-- Portion Multiplier Bar -->
+            <!-- Portion Multiplier Bar (Fixed Interactive Presets & Readout) -->
             <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-[10px] font-extrabold uppercase tracking-wider" style="color: var(--text-secondary);">Portion Amount (g / ml)</span>
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <button type="button" onclick="setScanPortionAmount(100)" class="pressable px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border" style="border-color: var(--border-subtle);">100g/ml</button>
-                  <button type="button" onclick="setScanPortionAmount(250)" class="pressable px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold pill-soft">250ml Glass</button>
-                  <button type="button" onclick="setScanPortionAmount(500)" class="pressable px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border" style="border-color: var(--border-subtle);">500ml</button>
-                  <button type="button" onclick="setScanPortionToPack()" class="pressable px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border" style="border-color: var(--border-subtle);">Full Pack</button>
+                  <button type="button" onclick="setScanPortionAmount(100, '100')" data-portion-preset="100" class="scan-portion-pill pressable px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold pill-active">100g/ml</button>
+                  <button type="button" onclick="setScanPortionAmount(200, '200')" data-portion-preset="200" class="scan-portion-pill pressable px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">200g</button>
+                  <button type="button" onclick="setScanPortionAmount(250, '250')" data-portion-preset="250" class="scan-portion-pill pressable px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">250ml</button>
+                  <button type="button" onclick="setScanPortionAmount(500, '500')" data-portion-preset="500" class="scan-portion-pill pressable px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">500ml</button>
+                  <button type="button" onclick="setScanPortionToPack()" data-portion-preset="pack" id="btn-portion-pack" class="scan-portion-pill pressable px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border" style="border-color: var(--border-subtle); color: var(--text-secondary);">Full Pack</button>
                 </div>
               </div>
 
               <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2">
                   <button type="button" onclick="stepScanPortion(-25)" class="stepper-btn">−</button>
-                  <input id="scan-portion-amount" type="number" inputmode="decimal" value="250" oninput="updateScanPortionPreview()" class="glass-input tabular-nums w-24 text-center rounded-xl py-2 text-sm font-extrabold" />
+                  <input id="scan-portion-amount" type="number" inputmode="decimal" value="100" oninput="onManualPortionInput()" class="glass-input tabular-nums w-24 text-center rounded-xl py-2 text-sm font-extrabold" />
                   <button type="button" onclick="stepScanPortion(25)" class="stepper-btn">+</button>
                 </div>
 
-                <div class="tabular-nums text-right text-xs sm:text-sm font-extrabold">
-                  <span id="scan-calc-kcal" style="color: var(--accent);">133 kcal</span> •
-                  <span id="scan-calc-pro" style="color: var(--accent-2);">7.0g P</span> •
-                  <span id="scan-calc-carb" class="text-amber-400">11.8g C</span> •
-                  <span id="scan-calc-fat" class="text-purple-400">6.3g F</span>
+                <div id="scan-portion-readout-box" class="tabular-nums text-right text-xs sm:text-sm font-extrabold transition-transform duration-200">
+                  <span id="scan-calc-kcal" style="color: var(--accent);">0 kcal</span> •
+                  <span id="scan-calc-pro" style="color: var(--accent-2);">0.0g P</span> •
+                  <span id="scan-calc-carb" class="text-amber-400">0.0g C</span> •
+                  <span id="scan-calc-fat" class="text-purple-400">0.0g F</span>
                 </div>
               </div>
             </div>
@@ -1284,7 +1279,7 @@ service cloud.firestore {
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // =========================================================================
-    // 0. DEFAULT FIREBASE CONFIG (CONNECTED TO PROJECT: apex-20dd4)
+    // 1. FIREBASE DEFAULT CONFIG (apex-20dd4) & STORAGE CONSTANTS
     // =========================================================================
     const DEFAULT_FIREBASE_CONFIG = {
       apiKey: "AIzaSyCYPMPFUbYr5RBn4lR8YD2c0DROsExF6Hc",
@@ -1296,109 +1291,157 @@ service cloud.firestore {
       measurementId: "G-3D9B8HCM9M"
     };
 
-    const FB_CONFIG_LS_KEY = 'apex_firebase_config_v1';
+    const LS_KEY = 'apex_state_v4';
+    const FB_CONFIG_LS_KEY = 'apex_firebase_cfg_v1';
 
     // =========================================================================
-    // 1. VERIFIED HIGH-RESOLUTION REAL PHOTOGRAPHY + 40 RUSSIAN CATALOG ITEMS
+    // 2. INDEXEDDB LOCAL PHOTO STORAGE (PERSISTS CAMERA SNAPS OFFLINE)
     // =========================================================================
-    const PHOTO = {
-      tvorog:    'https://images.unsplash.com/photo-1628088062854-d1870b4553da?auto=format&fit=crop&w=500&q=80',
-      yogurt:    'https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=500&q=80',
-      milk:      'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=500&q=80',
-      kefir:     'https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=500&q=80',
-      chicken:   'https://images.unsplash.com/photo-1604503468506-a8da13d82791?auto=format&fit=crop&w=500&q=80',
-      thigh:     'https://images.unsplash.com/photo-1587593810167-a84920ea0781?auto=format&fit=crop&w=500&q=80',
-      smoked:    'https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?auto=format&fit=crop&w=500&q=80',
-      buckwheat: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=500&q=80',
-      oats:      'https://images.unsplash.com/photo-1517673132405-a56a62b18caf?auto=format&fit=crop&w=500&q=80',
-      rice:      'https://images.unsplash.com/photo-1536304993881-ff6e9eefa2a6?auto=format&fit=crop&w=500&q=80',
-      pasta:     'https://images.unsplash.com/photo-1551462147-ff29053bfc14?auto=format&fit=crop&w=500&q=80',
-      eggs:      'https://images.unsplash.com/photo-1506976785307-8732e854ad03?auto=format&fit=crop&w=500&q=80',
-      pudding:   'https://images.unsplash.com/photo-1541783245831-57d6fb0926d3?auto=format&fit=crop&w=500&q=80',
-      energy:    'https://images.unsplash.com/photo-1622543925917-763c34d1a86e?auto=format&fit=crop&w=500&q=80',
-      nuts:      'https://images.unsplash.com/photo-1536591375667-f36067981b15?auto=format&fit=crop&w=500&q=80',
-      burger:    'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=500&q=80',
-      deluxe:    'https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=500&q=80',
-      wrap:      'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?auto=format&fit=crop&w=500&q=80',
-      wings:     'https://images.unsplash.com/photo-1567620832903-9fc6debc209f?auto=format&fit=crop&w=500&q=80',
-      strips:    'https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=500&q=80',
-      nuggets:   'https://images.unsplash.com/photo-1585325701956-60dd9c8553bc?auto=format&fit=crop&w=500&q=80',
-      protbar:   'https://images.unsplash.com/photo-1622484211148-c9659d1d1ba8?auto=format&fit=crop&w=500&q=80',
-      wafer:     'https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=500&q=80',
-      whey:      'https://images.unsplash.com/photo-1579722821273-0f6c7d44362f?auto=format&fit=crop&w=500&q=80',
-      creatine:  'https://images.unsplash.com/photo-1593095948071-474c5cc2989d?auto=format&fit=crop&w=500&q=80'
-    };
+    let idbPhotosCache = {};
 
-    const RUSSIA_CATALOG = [
-      // Magnit (8)
-      { id: 'mag_1', store: 'Magnit', name: 'Savushkin Tvorog 5% (180g)', kcal: 121, pro: 17.0, carb: 2.0, fat: 5.0, packG: 180, img: PHOTO.tvorog },
-      { id: 'mag_2', store: 'Magnit', name: 'Savushkin Teos Greek Yogurt 2%', kcal: 67, pro: 8.0, carb: 4.2, fat: 2.0, packG: 140, img: PHOTO.yogurt },
-      { id: 'mag_3', store: 'Magnit', name: 'Prostokvashino Milk 2.5% (930ml)', kcal: 53, pro: 2.8, carb: 4.7, fat: 2.5, packG: 250, img: PHOTO.milk },
-      { id: 'mag_4', store: 'Magnit', name: 'Prostokvashino Kefir 2.5%', kcal: 53, pro: 2.9, carb: 4.0, fat: 2.5, packG: 250, img: PHOTO.kefir },
-      { id: 'mag_5', store: 'Magnit', name: 'Petelinka Chicken Breast Fillet', kcal: 113, pro: 23.6, carb: 0.4, fat: 1.9, packG: 200, img: PHOTO.chicken },
-      { id: 'mag_6', store: 'Magnit', name: 'Mistral Grechka (Buckwheat)', kcal: 313, pro: 12.6, carb: 62.1, fat: 3.3, packG: 100, img: PHOTO.buckwheat },
-      { id: 'mag_7', store: 'Magnit', name: 'Hercules Rolled Oats', kcal: 352, pro: 12.3, carb: 61.8, fat: 6.2, packG: 80, img: PHOTO.oats },
-      { id: 'mag_8', store: 'Magnit', name: 'Moya Tsena Eggs C1 (10 pcs)', kcal: 157, pro: 12.7, carb: 0.7, fat: 11.5, packG: 180, img: PHOTO.eggs },
+    function openPhotoDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return resolve(null);
+        const req = indexedDB.open('apex_photos_db', 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('photos')) {
+            db.createObjectStore('photos');
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      });
+    }
 
-      // Pyaterochka (6)
-      { id: 'pya_1', store: 'Pyaterochka', name: 'Sarafanovo Tvorog 0.1% Fat-Free', kcal: 85, pro: 18.0, carb: 3.0, fat: 0.1, packG: 180, img: PHOTO.tvorog },
-      { id: 'pya_2', store: 'Pyaterochka', name: 'Domik v Derevne Milk 3.2%', kcal: 60, pro: 3.0, carb: 4.7, fat: 3.2, packG: 250, img: PHOTO.milk },
-      { id: 'pya_3', store: 'Pyaterochka', name: 'Epica High-Protein Yogurt Natural', kcal: 110, pro: 6.8, carb: 10.2, fat: 4.8, packG: 130, img: PHOTO.yogurt },
-      { id: 'pya_4', store: 'Pyaterochka', name: 'Global Village Basmati Rice', kcal: 344, pro: 7.5, carb: 77.0, fat: 0.9, packG: 100, img: PHOTO.rice },
-      { id: 'pya_5', store: 'Pyaterochka', name: 'Makfa Whole Grain Pasta', kcal: 344, pro: 12.0, carb: 70.5, fat: 1.3, packG: 100, img: PHOTO.pasta },
-      { id: 'pya_6', store: 'Pyaterochka', name: 'Kuriny Dom Chicken Thigh Fillet', kcal: 170, pro: 18.5, carb: 0.0, fat: 10.5, packG: 200, img: PHOTO.thigh },
+    async function loadPhotosIDB() {
+      try {
+        const db = await openPhotoDB();
+        if (!db) return;
+        await new Promise((resolve) => {
+          const tx = db.transaction('photos', 'readonly');
+          const store = tx.objectStore('photos');
+          const req = store.openCursor();
+          req.onsuccess = (e) => {
+            const cursor = e.target.result;
+            if (cursor) {
+              idbPhotosCache[cursor.key] = cursor.value;
+              cursor.continue();
+            } else {
+              resolve();
+            }
+          };
+          req.onerror = () => resolve();
+        });
+      } catch (e) {}
+    }
 
-      // K&B (6)
-      { id: 'kb_1', store: 'K&B', name: 'K&B Farm Tvorog 5%', kcal: 121, pro: 16.5, carb: 3.0, fat: 5.0, packG: 180, img: PHOTO.tvorog },
-      { id: 'kb_2', store: 'K&B', name: 'K&B Selected Eggs C0', kcal: 157, pro: 12.7, carb: 0.7, fat: 11.5, packG: 195, img: PHOTO.eggs },
-      { id: 'kb_3', store: 'K&B', name: 'High-Protein Chocolate Pudding', kcal: 76, pro: 10.0, carb: 5.5, fat: 1.5, packG: 200, img: PHOTO.pudding },
-      { id: 'kb_4', store: 'K&B', name: 'Smoked Chicken Breast Strips', kcal: 118, pro: 24.0, carb: 0.5, fat: 2.2, packG: 150, img: PHOTO.smoked },
-      { id: 'kb_5', store: 'K&B', name: 'Adrenaline Rush Sugar-Free (449ml)', kcal: 3, pro: 0.0, carb: 0.5, fat: 0.0, packG: 449, img: PHOTO.energy },
-      { id: 'kb_6', store: 'K&B', name: 'Salted Peanuts & Almonds Mix', kcal: 585, pro: 24.0, carb: 18.0, fat: 49.0, packG: 40, img: PHOTO.nuts },
-
-      // Rostic's (6)
-      { id: 'ros_1', store: "Rostic's", name: 'Chefburger Original (213g)', kcal: 238, pro: 12.6, carb: 22.5, fat: 10.8, packG: 213, img: PHOTO.burger },
-      { id: 'ros_2', store: "Rostic's", name: 'Chefburger De Luxe (255g)', kcal: 225, pro: 11.8, carb: 20.4, fat: 10.6, packG: 255, img: PHOTO.deluxe },
-      { id: 'ros_3', store: "Rostic's", name: 'Rostmaster Original (250g)', kcal: 216, pro: 11.2, carb: 20.8, fat: 9.6, packG: 250, img: PHOTO.wrap },
-      { id: 'ros_4', store: "Rostic's", name: 'Spicy Chicken Wings (5 pcs • 155g)', kcal: 315, pro: 18.5, carb: 14.0, fat: 20.5, packG: 155, img: PHOTO.wings },
-      { id: 'ros_5', store: "Rostic's", name: 'Crispy Chicken Strips (5 pcs • 170g)', kcal: 265, pro: 20.2, carb: 16.5, fat: 13.0, packG: 170, img: PHOTO.strips },
-      { id: 'ros_6', store: "Rostic's", name: "Rostic's Classic Basket (10 pcs)", kcal: 292, pro: 19.0, carb: 15.2, fat: 17.4, packG: 340, img: PHOTO.wings },
-
-      // Vkusno — i tochka (6)
-      { id: 'vku_1', store: 'Vkusno', name: 'Big Hit Burger (226g)', kcal: 232, pro: 11.5, carb: 19.0, fat: 12.0, packG: 226, img: PHOTO.burger },
-      { id: 'vku_2', store: 'Vkusno', name: 'Grand De Luxe (285g)', kcal: 228, pro: 12.2, carb: 16.5, fat: 12.5, packG: 285, img: PHOTO.deluxe },
-      { id: 'vku_3', store: 'Vkusno', name: 'Double Cheeseburger (165g)', kcal: 268, pro: 15.8, carb: 19.5, fat: 14.0, packG: 165, img: PHOTO.burger },
-      { id: 'vku_4', store: 'Vkusno', name: 'Chicken Premier (232g)', kcal: 245, pro: 10.8, carb: 21.2, fat: 12.8, packG: 232, img: PHOTO.deluxe },
-      { id: 'vku_5', store: 'Vkusno', name: 'Chicken McNuggets (9 pcs • 162g)', kcal: 256, pro: 15.4, carb: 18.0, fat: 13.5, packG: 162, img: PHOTO.nuggets },
-      { id: 'vku_6', store: 'Vkusno', name: 'Caesar Roll (205g)', kcal: 235, pro: 10.5, carb: 22.0, fat: 11.5, packG: 205, img: PHOTO.wrap },
-
-      // Burger King (4)
-      { id: 'bk_1', store: 'Burger King', name: 'Whopper Original (270g)', kcal: 244, pro: 10.4, carb: 18.1, fat: 13.7, packG: 270, img: PHOTO.burger },
-      { id: 'bk_2', store: 'Burger King', name: 'Double Whopper (354g)', kcal: 265, pro: 13.5, carb: 14.2, fat: 17.0, packG: 354, img: PHOTO.deluxe },
-      { id: 'bk_3', store: 'Burger King', name: 'Chicken King (215g)', kcal: 262, pro: 11.0, carb: 22.5, fat: 14.2, packG: 215, img: PHOTO.deluxe },
-      { id: 'bk_4', store: 'Burger King', name: 'Crispy Chicken Wings (6 pcs • 180g)', kcal: 305, pro: 17.8, carb: 15.0, fat: 19.2, packG: 180, img: PHOTO.wings },
-
-      // Supplements & Protein Snacks (4)
-      { id: 'sup_1', store: 'Supps', name: 'Bombbar Protein Bar (60g)', kcal: 290, pro: 33.3, carb: 6.7, fat: 10.0, packG: 60, img: PHOTO.protbar },
-      { id: 'sup_2', store: 'Supps', name: 'Snaq Fabriq Protein Wafer (45g)', kcal: 345, pro: 22.2, carb: 15.5, fat: 21.0, packG: 45, img: PHOTO.wafer },
-      { id: 'sup_3', store: 'Supps', name: 'ON Gold Standard Whey (31g Scoop)', kcal: 387, pro: 77.4, carb: 9.7, fat: 3.2, packG: 31, img: PHOTO.whey },
-      { id: 'sup_4', store: 'Supps', name: 'Creatine Monohydrate (5g Serving)', kcal: 0, pro: 0.0, carb: 0.0, fat: 0.0, packG: 5, img: PHOTO.creatine }
-    ];
-
-    function getMonogramFallbackDataUri(label = 'APEX') {
-      const letters = (label || 'AX').replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || 'AX';
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e293b"/></linearGradient></defs><rect width="320" height="240" fill="url(#g)"/><circle cx="160" cy="120" r="46" fill="rgba(56,189,248,0.14)" stroke="#38bdf8" stroke-width="2"/><text x="160" y="131" text-anchor="middle" fill="#f8fafc" font-family="Inter,sans-serif" font-weight="800" font-size="30">${letters}</text></svg>`;
-      return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+    async function savePhotoIDB(key, dataUrl) {
+      idbPhotosCache[key] = dataUrl;
+      try {
+        const db = await openPhotoDB();
+        if (!db) return;
+        const tx = db.transaction('photos', 'readwrite');
+        tx.objectStore('photos').put(dataUrl, key);
+      } catch (e) {}
     }
 
     // =========================================================================
-    // 2. INDEXEDDB PHOTO STORAGE + LOCALSTORAGE STATE + DATED LOGS
+    // 3. PRODUCT PHOTOGRAPHY & 40-ITEM RUSSIAN SUPERMARKET / RESTAURANT CATALOG
     // =========================================================================
-    const LS_KEY = 'apex_v5_state';
-    const IDB_NAME = 'apex_v5_photos';
-    const IDB_STORE = 'images';
-    let photoCache = {};
+    function fallbackProductSvg(title = 'APEX') {
+      const safe = String(title).slice(0, 18).replace(/[<>&'"]/g, '');
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220" viewBox="0 0 320 220"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e293b"/></linearGradient></defs><rect width="320" height="220" fill="url(#g)"/><circle cx="160" cy="92" r="34" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="2"/><text x="160" y="98" text-anchor="middle" fill="#38bdf8" font-family="sans-serif" font-weight="800" font-size="16">APEX</text><text x="160" y="156" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-weight="700" font-size="14">${safe}</text></svg>`;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+    window.fallbackProductSvg = fallbackProductSvg;
 
+    const PHOTO = {
+      tvorog:   'https://images.unsplash.com/photo-1589985270826-4b7bb135bc9d?auto=format&fit=crop&w=420&q=80',
+      yogurt:   'https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=420&q=80',
+      chicken:  'https://images.unsplash.com/photo-1604503468506-a8da13d82791?auto=format&fit=crop&w=420&q=80',
+      turkey:   'https://images.unsplash.com/photo-1632778149955-e80f8ceca2e8?auto=format&fit=crop&w=420&q=80',
+      milk:     'https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=420&q=80',
+      kefir:    'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=420&q=80',
+      grechka:  'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=420&q=80',
+      pasta:    'https://images.unsplash.com/photo-1551462147-ff29053bfc14?auto=format&fit=crop&w=420&q=80',
+      eggs:     'https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?auto=format&fit=crop&w=420&q=80',
+      cheese:   'https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?auto=format&fit=crop&w=420&q=80',
+      oats:     'https://images.unsplash.com/photo-1517673132405-a56a62b18caf?auto=format&fit=crop&w=420&q=80',
+      tuna:     'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=420&q=80',
+      rice:     'https://images.unsplash.com/photo-1536304993881-ff6e9eefa2a6?auto=format&fit=crop&w=420&q=80',
+      nuts:     'https://images.unsplash.com/photo-1567892737950-30c4db37cd89?auto=format&fit=crop&w=420&q=80',
+      choco:    'https://images.unsplash.com/photo-1549007994-cb92caebd54b?auto=format&fit=crop&w=420&q=80',
+      drink:    'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=420&q=80',
+      burger:   'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=420&q=80',
+      wrap:     'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?auto=format&fit=crop&w=420&q=80',
+      strips:   'https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=420&q=80',
+      salad:    'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=420&q=80',
+      fries:    'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=420&q=80',
+      whey:     'https://images.unsplash.com/photo-1593095948071-474c5cc2989d?auto=format&fit=crop&w=420&q=80',
+      bar:      'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=420&q=80',
+      creatine: 'https://images.unsplash.com/photo-1579722821273-0f6c7d44362f?auto=format&fit=crop&w=420&q=80'
+    };
+
+    const CATALOG_ITEMS = [
+      // MAGNIT (10)
+      { id: 'mag_tvorog5', store: 'Magnit', name: 'Savushkin Tvorog 5%', kcal: 121, pro: 16.0, carb: 3.0, fat: 5.0, packG: 180, img: PHOTO.tvorog },
+      { id: 'mag_tvorog0', store: 'Magnit', name: 'Savushkin Tvorog 0.1%', kcal: 81, pro: 18.0, carb: 2.0, fat: 0.1, packG: 180, img: PHOTO.tvorog },
+      { id: 'mag_teos', store: 'Magnit', name: 'Teos Greek Yogurt 2%', kcal: 68, pro: 8.0, carb: 4.2, fat: 2.0, packG: 140, img: PHOTO.yogurt },
+      { id: 'mag_chicken', store: 'Magnit', name: 'Pitelinka Chicken Breast', kcal: 113, pro: 23.6, carb: 0.4, fat: 1.9, packG: 450, img: PHOTO.chicken },
+      { id: 'mag_milk', store: 'Magnit', name: 'Prostokvashino Milk 2.5%', kcal: 53, pro: 2.8, carb: 4.7, fat: 2.5, packG: 930, img: PHOTO.milk },
+      { id: 'mag_kefir', store: 'Magnit', name: 'Prostokvashino Kefir 1%', kcal: 40, pro: 3.0, carb: 4.0, fat: 1.0, packG: 930, img: PHOTO.kefir },
+      { id: 'mag_grechka', store: 'Magnit', name: 'Mistral Grechka (Dry)', kcal: 313, pro: 12.6, carb: 62.1, fat: 3.3, packG: 100, img: PHOTO.grechka },
+      { id: 'mag_makfa', store: 'Magnit', name: 'Makfa Durum Pasta (Dry)', kcal: 344, pro: 12.0, carb: 70.5, fat: 1.3, packG: 100, img: PHOTO.pasta },
+      { id: 'mag_eggs', store: 'Magnit', name: 'Selo Zelenoe Eggs C1 (10x)', kcal: 157, pro: 12.7, carb: 0.7, fat: 11.5, packG: 550, img: PHOTO.eggs },
+      { id: 'mag_mozz', store: 'Magnit', name: 'Brest-Litovsk Mozzarella Light', kcal: 235, pro: 26.0, carb: 1.0, fat: 14.0, packG: 200, img: PHOTO.cheese },
+
+      // PYATEROCHKA (8)
+      { id: 'pyat_tvorog', store: 'Pyaterochka', name: 'Domik v Derevne Tvorog 5.5%', kcal: 125, pro: 16.5, carb: 2.8, fat: 5.5, packG: 170, img: PHOTO.tvorog },
+      { id: 'pyat_epica', store: 'Pyaterochka', name: 'Epica Natural Yogurt 4.8%', kcal: 110, pro: 6.8, carb: 9.8, fat: 4.8, packG: 130, img: PHOTO.yogurt },
+      { id: 'pyat_turkey', store: 'Pyaterochka', name: 'Indilight Turkey Fillet', kcal: 104, pro: 22.0, carb: 0.5, fat: 1.5, packG: 450, img: PHOTO.turkey },
+      { id: 'pyat_agusha', store: 'Pyaterochka', name: 'Agusha Tvorozhok Classic', kcal: 108, pro: 9.2, carb: 7.5, fat: 4.5, packG: 100, img: PHOTO.yogurt },
+      { id: 'pyat_oats', store: 'Pyaterochka', name: 'Hercules Rolled Oats (Dry)', kcal: 352, pro: 12.3, carb: 61.8, fat: 6.2, packG: 100, img: PHOTO.oats },
+      { id: 'pyat_alpro', store: 'Pyaterochka', name: 'Alpro Barista Oat Milk', kcal: 59, pro: 1.0, carb: 6.7, fat: 3.0, packG: 250, img: PHOTO.milk },
+      { id: 'pyat_tuna', store: 'Pyaterochka', name: 'Tuna Fillet in Water', kcal: 96, pro: 21.5, carb: 0.0, fat: 1.0, packG: 185, img: PHOTO.tuna },
+      { id: 'pyat_rice', store: 'Pyaterochka', name: 'Mistral Basmati Rice (Dry)', kcal: 342, pro: 7.5, carb: 76.0, fat: 0.6, packG: 100, img: PHOTO.rice },
+
+      // K&B (6)
+      { id: 'kb_tvorog', store: 'K&B', name: 'Vologda Soft Tvorog 5%', kcal: 118, pro: 15.0, carb: 3.2, fat: 5.0, packG: 200, img: PHOTO.tvorog },
+      { id: 'kb_smoked', store: 'K&B', name: 'Smoked Chicken Breast', kcal: 138, pro: 25.0, carb: 1.2, fat: 3.6, packG: 300, img: PHOTO.chicken },
+      { id: 'kb_peanuts', store: 'K&B', name: 'Roasted Salted Peanuts', kcal: 585, pro: 26.0, carb: 13.5, fat: 49.0, packG: 150, img: PHOTO.nuts },
+      { id: 'kb_choco', store: 'K&B', name: 'Dark Chocolate 72% Cocoa', kcal: 540, pro: 8.5, carb: 36.0, fat: 39.0, packG: 90, img: PHOTO.choco },
+      { id: 'kb_kvass', store: 'K&B', name: 'Traditional Dark Kvass', kcal: 32, pro: 0.2, carb: 7.2, fat: 0.0, packG: 500, img: PHOTO.drink },
+      { id: 'kb_water', store: 'K&B', name: 'Essentuki No.4 Mineral Water', kcal: 0, pro: 0.0, carb: 0.0, fat: 0.0, packG: 500, img: PHOTO.drink },
+
+      // ROSTIC'S (5)
+      { id: 'ros_shef', store: "Rostic's", name: 'Shefburger Junior (145g)', kcal: 245, pro: 14.2, carb: 27.5, fat: 8.6, packG: 145, img: PHOTO.burger },
+      { id: 'ros_twister', store: "Rostic's", name: 'Twister Original (215g)', kcal: 232, pro: 12.1, carb: 24.8, fat: 9.2, packG: 215, img: PHOTO.wrap },
+      { id: 'ros_strips', store: "Rostic's", name: 'Chicken Strips 3 pcs (115g)', kcal: 256, pro: 21.0, carb: 15.6, fat: 12.1, packG: 115, img: PHOTO.strips },
+      { id: 'ros_drum', store: "Rostic's", name: 'Original Drumstick (85g)', kcal: 262, pro: 19.5, carb: 9.4, fat: 16.2, packG: 85, img: PHOTO.strips },
+      { id: 'ros_caesar', store: "Rostic's", name: 'Caesar Roll (195g)', kcal: 218, pro: 12.8, carb: 22.0, fat: 8.8, packG: 195, img: PHOTO.wrap },
+
+      // VKUSNO — I TOCHKA (5)
+      { id: 'vk_bighit', store: 'Vkusno', name: 'Big Hit Burger (226g)', kcal: 232, pro: 11.9, carb: 18.6, fat: 12.0, packG: 226, img: PHOTO.burger },
+      { id: 'vk_grand', store: 'Vkusno', name: 'Grand Burger (210g)', kcal: 248, pro: 14.3, carb: 19.5, fat: 12.4, packG: 210, img: PHOTO.burger },
+      { id: 'vk_nuggets', store: 'Vkusno', name: 'Chicken Nuggets 6 pcs (108g)', kcal: 252, pro: 14.8, carb: 16.7, fat: 13.9, packG: 108, img: PHOTO.strips },
+      { id: 'vk_salad', store: 'Vkusno', name: 'Caesar Salad w/ Chicken (230g)', kcal: 109, pro: 9.6, carb: 5.2, fat: 5.4, packG: 230, img: PHOTO.salad },
+      { id: 'vk_fries', store: 'Vkusno', name: 'French Fries Medium (110g)', kcal: 300, pro: 3.6, carb: 38.2, fat: 14.5, packG: 110, img: PHOTO.fries },
+
+      // BURGER KING (3)
+      { id: 'bk_whopper', store: 'Burger King', name: 'Whopper Original (270g)', kcal: 245, pro: 11.1, carb: 18.1, fat: 14.1, packG: 270, img: PHOTO.burger },
+      { id: 'bk_chking', store: 'Burger King', name: 'Chicken King Burger (215g)', kcal: 242, pro: 11.6, carb: 21.4, fat: 12.1, packG: 215, img: PHOTO.burger },
+      { id: 'bk_nuggets', store: 'Burger King', name: 'King Nuggets 6 pcs (110g)', kcal: 255, pro: 13.6, carb: 18.2, fat: 14.0, packG: 110, img: PHOTO.strips },
+
+      // SUPPS (3)
+      { id: 'sup_whey', store: 'Supps', name: 'ON Gold Standard Whey (1 Scoop)', kcal: 387, pro: 77.4, carb: 9.7, fat: 4.8, packG: 31, img: PHOTO.whey },
+      { id: 'sup_bombbar', store: 'Supps', name: 'Bombbar Protein Bar (60g)', kcal: 292, pro: 33.3, carb: 6.5, fat: 11.7, packG: 60, img: PHOTO.bar },
+      { id: 'sup_creatine', store: 'Supps', name: 'Creatine Monohydrate (5g)', kcal: 0, pro: 0.0, carb: 0.0, fat: 0.0, packG: 5, img: PHOTO.creatine }
+    ];
+
+    // =========================================================================
+    // 4. APPLICATION STATE, DATE HELPERS & TELEGRAM RADIAL THEME SWITCHER
+    // =========================================================================
     function getTodayDateKey() {
       const d = new Date();
       const y = d.getFullYear();
@@ -1409,72 +1452,27 @@ service cloud.firestore {
 
     let selectedDateKey = getTodayDateKey();
 
-    function openPhotoDB() {
-      return new Promise((resolve) => {
-        if (!window.indexedDB) return resolve(null);
-        const req = indexedDB.open(IDB_NAME, 1);
-        req.onupgradeneeded = () => {
-          if (!req.result.objectStoreNames.contains(IDB_STORE)) {
-            req.result.createObjectStore(IDB_STORE);
-          }
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => resolve(null);
-      });
-    }
-
-    async function savePhotoIDB(id, dataUrl) {
-      photoCache[id] = dataUrl;
-      const db = await openPhotoDB();
-      if (!db) return;
-      return new Promise((resolve) => {
-        const tx = db.transaction(IDB_STORE, 'readwrite');
-        tx.objectStore(IDB_STORE).put(dataUrl, id);
-        tx.oncomplete = () => resolve(true);
-        tx.onerror = () => resolve(false);
-      });
-    }
-
-    async function loadPhotosIDB() {
-      const db = await openPhotoDB();
-      if (!db) return;
-      return new Promise((resolve) => {
-        const tx = db.transaction(IDB_STORE, 'readonly');
-        const store = tx.objectStore(IDB_STORE);
-        const req = store.getAllKeys();
-        req.onsuccess = () => {
-          const keys = req.result || [];
-          if (!keys.length) return resolve();
-          let count = 0;
-          keys.forEach((k) => {
-            const g = store.get(k);
-            g.onsuccess = () => {
-              if (g.result) photoCache[k] = g.result;
-              if (++count === keys.length) resolve();
-            };
-            g.onerror = () => { if (++count === keys.length) resolve(); };
-          });
-        };
-        req.onerror = () => resolve();
-      });
-    }
-
-    const ACTIVITY_OPTIONS = [
-      { value: '1.2',   label: 'Sedentary (Desk Job)', desc: 'Little or no structured workouts' },
-      { value: '1.375', label: 'Light (1–3x / week)', desc: 'Light gym sessions 1–3 days weekly' },
-      { value: '1.55',  label: 'Moderate (4–5x / week)', desc: 'Hypertrophy training 4–5 days weekly' },
-      { value: '1.725', label: 'Athlete (6–7x / week)', desc: 'Intense daily lifting + cardio' }
-    ];
-
     function getDefaultState() {
       return {
-        updatedAt: 0,
+        updatedAt: Date.now(),
         theme: 'obsidian',
-        profile: { weight: 66, height: 183, age: 20, sex: 'male', activity: '1.55', goal: 'bulk' },
-        targets: { kcal: 2750, pro: 145, carb: 365, fat: 79 },
+        catalogView: 'grid',
+        profile: {
+          sex: 'male',
+          goal: 'bulk',
+          weight: 66,
+          height: 183,
+          age: 20,
+          activity: 1.55
+        },
+        targets: {
+          kcal: 2650,
+          pro: 145,
+          carb: 340,
+          fat: 75
+        },
         logsByDate: {},
         savedProducts: [],
-        catalogView: 'grid',
         splitKey: 'ppl',
         dayIndex: 0,
         completedSets: {},
@@ -1485,152 +1483,145 @@ service cloud.firestore {
       };
     }
 
-    function normalizeState(rawObj) {
-      const base = getDefaultState();
-      const merged = { ...base, ...(rawObj || {}) };
-      if (!merged.logsByDate || typeof merged.logsByDate !== 'object') {
-        merged.logsByDate = {};
-      }
-      if (Array.isArray(merged.mealLog) && merged.mealLog.length > 0) {
-        const today = getTodayDateKey();
-        if (!Array.isArray(merged.logsByDate[today]) || merged.logsByDate[today].length === 0) {
-          merged.logsByDate[today] = merged.mealLog;
-        }
-        delete merged.mealLog;
-      }
-      return merged;
+    function normalizeState(raw) {
+      const def = getDefaultState();
+      if (!raw || typeof raw !== 'object') return def;
+      return {
+        ...def,
+        ...raw,
+        profile: { ...def.profile, ...(raw.profile || {}) },
+        targets: { ...def.targets, ...(raw.targets || {}) },
+        logsByDate: (raw.logsByDate && typeof raw.logsByDate === 'object') ? raw.logsByDate : {},
+        savedProducts: Array.isArray(raw.savedProducts) ? raw.savedProducts : [],
+        completedSets: (raw.completedSets && typeof raw.completedSets === 'object') ? raw.completedSets : {},
+        exerciseWeights: (raw.exerciseWeights && typeof raw.exerciseWeights === 'object') ? raw.exerciseWeights : {},
+        exerciseReps: (raw.exerciseReps && typeof raw.exerciseReps === 'object') ? raw.exerciseReps : {}
+      };
     }
 
     let state = (() => {
       try {
-        const raw = localStorage.getItem(LS_KEY) || localStorage.getItem('apex_v4_state');
-        return raw ? normalizeState(JSON.parse(raw)) : getDefaultState();
+        const saved = localStorage.getItem(LS_KEY);
+        return saved ? normalizeState(JSON.parse(saved)) : getDefaultState();
       } catch (e) {
         return getDefaultState();
       }
     })();
 
-    function getMealsForDate(dateKey = selectedDateKey) {
+    function saveState(syncCloud = true) {
+      state.updatedAt = Date.now();
+      try {
+        localStorage.setItem(LS_KEY, JSON.stringify(state));
+      } catch (e) {}
+      if (syncCloud) {
+        scheduleFirestoreSync();
+      }
+    }
+
+    function getMealsForDate(dateKey) {
       if (!Array.isArray(state.logsByDate[dateKey])) {
         state.logsByDate[dateKey] = [];
       }
       return state.logsByDate[dateKey];
     }
 
-    function saveState(syncCloud = true) {
-      state.updatedAt = Date.now();
-      try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {}
-      if (syncCloud) {
-        scheduleFirestoreSync();
-      }
-    }
-
-    // =========================================================================
-    // 3. TELEGRAM RADIAL THEME WAVE & NAVIGATION (TAP ACTIVE TAB TO SCROLL TOP)
-    // =========================================================================
-    let currentTab = 'dashboard';
-    let toastTimer = null;
-
+    let toastTimeout = null;
     function showToast(msg) {
       const pill = document.getElementById('toast-pill');
-      document.getElementById('toast-text').textContent = msg;
+      const text = document.getElementById('toast-text');
+      if (!pill || !text) return;
+      text.textContent = msg;
       pill.classList.add('show');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => pill.classList.remove('show'), 2200);
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => pill.classList.remove('show'), 2200);
     }
 
-    function applyThemeDom(themeKey) {
-      document.documentElement.setAttribute('data-theme', themeKey);
-      document.querySelectorAll('.theme-swatch').forEach(btn => {
-        const active = btn.getAttribute('data-theme-dot') === themeKey;
-        if (active) {
-          btn.classList.add('ring-2', 'ring-sky-400', 'scale-110');
-          btn.classList.remove('opacity-75');
-        } else {
-          btn.classList.remove('ring-2', 'ring-sky-400', 'scale-110');
-          btn.classList.add('opacity-75');
-        }
+    function openSheet(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('open');
+    }
+
+    function closeSheet(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('open');
+    }
+
+    function handleTabClick(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        if (p.id === `panel-${tabId}`) p.classList.add('active');
+        else p.classList.remove('active');
       });
-    }
-
-    function changeTheme(themeKey, event) {
-      if (state.theme === themeKey) return;
-      const x = event ? event.clientX : window.innerWidth / 2;
-      const y = event ? event.clientY : 28;
-      document.documentElement.style.setProperty('--tx', `${x}px`);
-      document.documentElement.style.setProperty('--ty', `${y}px`);
-
-      state.theme = themeKey;
-      saveState(false);
-
-      if (document.startViewTransition) {
-        document.startViewTransition(() => applyThemeDom(themeKey));
-      } else {
-        applyThemeDom(themeKey);
-      }
-
-      const labels = { obsidian: 'Obsidian', cobalt: 'Sapphire', emerald: 'Emerald', crimson: 'Crimson' };
-      showToast(`Theme: ${labels[themeKey] || themeKey}`);
-    }
-
-    function handleTabClick(tabKey) {
-      const scroller = document.getElementById('main-scroll');
-      if (currentTab === tabKey) {
-        scroller.scrollTo({ top: 0, behavior: 'smooth' });
-        return;
-      }
-
-      currentTab = tabKey;
-      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-      const target = document.getElementById(`panel-${tabKey}`);
-      if (target) target.classList.add('active');
 
       document.querySelectorAll('.nav-tab').forEach(btn => {
-        const active = btn.getAttribute('data-tab') === tabKey;
+        const active = btn.getAttribute('data-tab') === tabId;
         if (active) {
-          btn.classList.add('pill-active');
+          btn.classList.add('pill-active', 'font-extrabold');
+          btn.classList.remove('font-bold');
           btn.style.color = '';
         } else {
-          btn.classList.remove('pill-active');
+          btn.classList.remove('pill-active', 'font-extrabold');
+          btn.classList.add('font-bold');
           btn.style.color = 'var(--text-secondary)';
         }
       });
 
-      scroller.scrollTo({ top: 0, behavior: 'instant' });
+      const scroller = document.getElementById('main-scroll');
+      if (scroller) scroller.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function openSheet(id) {
-      document.getElementById(id).classList.add('open');
+    function applyThemeDom(themeName) {
+      document.documentElement.setAttribute('data-theme', themeName);
+      document.querySelectorAll('.theme-swatch').forEach(dot => {
+        const isSelected = dot.getAttribute('data-theme-dot') === themeName;
+        if (isSelected) {
+          dot.classList.add('ring-2', 'ring-white', 'scale-110');
+          dot.classList.remove('opacity-75');
+        } else {
+          dot.classList.remove('ring-2', 'ring-white', 'scale-110');
+          dot.classList.add('opacity-75');
+        }
+      });
     }
 
-    function closeSheet(id) {
-      document.getElementById(id).classList.remove('open');
-    }
+    function changeTheme(themeName, event) {
+      state.theme = themeName;
+      saveState();
 
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        ['sheet-product-log', 'sheet-activity', 'sheet-exercise-guide', 'sheet-firebase', 'sheet-reset-day'].forEach(closeSheet);
+      const x = event?.clientX ?? Math.round(window.innerWidth * 0.85);
+      const y = event?.clientY ?? 28;
+      document.documentElement.style.setProperty('--tx', `${x}px`);
+      document.documentElement.style.setProperty('--ty', `${y}px`);
+
+      if (document.startViewTransition) {
+        document.startViewTransition(() => applyThemeDom(themeName));
+      } else {
+        applyThemeDom(themeName);
       }
-    });
+    }
 
     // =========================================================================
-    // 4. FUEL: RINGS, MACRO CALCULATOR & DATED MEAL LOG
+    // 5. FUEL DASHBOARD, MACRO CALCULATOR & PANTRY CATALOG
     // =========================================================================
+    const ACTIVITY_OPTIONS = [
+      { value: 1.2,   label: 'Sedentary (Desk Job, No Gym)' },
+      { value: 1.375, label: 'Light (1–2x Training / Week)' },
+      { value: 1.55,  label: 'Moderate (3–5x Gym / Week)' },
+      { value: 1.725, label: 'High (6x Intense Lifting + Steps)' },
+      { value: 1.9,   label: 'Athlete (2x Daily / Physical Labor)' }
+    ];
+
     function formatDateLabel(dateKey) {
       const today = getTodayDateKey();
       if (dateKey === today) return 'Today';
       const [y, m, d] = dateKey.split('-').map(Number);
       const dt = new Date(y, m - 1, d);
-      return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      return dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
     }
 
-    function shiftLogDate(dayOffset) {
+    function shiftLogDate(deltaDays) {
       const [y, m, d] = selectedDateKey.split('-').map(Number);
-      const dt = new Date(y, m - 1, d + dayOffset);
-      const ny = dt.getFullYear();
-      const nm = String(dt.getMonth() + 1).padStart(2, '0');
-      const nd = String(dt.getDate()).padStart(2, '0');
-      selectedDateKey = `${ny}-${nm}-${nd}`;
+      const dt = new Date(y, m - 1, d + deltaDays);
+      selectedDateKey = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
       renderDashboard();
     }
 
@@ -1670,14 +1661,11 @@ service cloud.firestore {
     function openActivityPicker() {
       const list = document.getElementById('activity-options-list');
       list.innerHTML = ACTIVITY_OPTIONS.map(opt => {
-        const active = state.profile.activity === opt.value;
+        const active = Number(state.profile.activity) === opt.value;
         return `
-          <button type="button" onclick="selectActivityLevel('${opt.value}')" class="pressable w-full p-3.5 rounded-2xl text-left flex items-center justify-between gap-2 border ${active ? 'pill-soft' : ''}" style="${active ? '' : 'border-color: var(--border-subtle);'}">
-            <div>
-              <div class="text-xs sm:text-sm font-extrabold">${opt.label}</div>
-              <div class="text-[11px] mt-0.5" style="color: var(--text-secondary);">${opt.desc}</div>
-            </div>
-            ${active ? '<span class="text-xs font-extrabold">✓</span>' : ''}
+          <button type="button" onclick="selectActivityLevel(${opt.value})" class="pressable w-full p-3 rounded-2xl text-left flex items-center justify-between border ${active ? 'pill-active' : ''}" style="${active ? '' : 'border-color: var(--border-subtle);'}">
+            <span class="text-xs sm:text-sm font-extrabold">${opt.label}</span>
+            <span class="text-xs font-mono font-bold">×${opt.value}</span>
           </button>
         `;
       }).join('');
@@ -1692,142 +1680,149 @@ service cloud.firestore {
       computeMacroPreview();
     }
 
-    function computeMacroPreview() {
-      const weight = Math.max(35, parseFloat(document.getElementById('prof-weight').value) || 66);
-      const height = Math.max(120, parseFloat(document.getElementById('prof-height').value) || 183);
-      const age = Math.max(14, parseFloat(document.getElementById('prof-age').value) || 20);
+    function getComputedTargets() {
+      const w = Math.max(35, parseFloat(document.getElementById('prof-weight')?.value) || state.profile.weight || 66);
+      const h = Math.max(130, parseFloat(document.getElementById('prof-height')?.value) || state.profile.height || 183);
+      const age = Math.max(14, parseFloat(document.getElementById('prof-age')?.value) || state.profile.age || 20);
       const sex = state.profile.sex || 'male';
-      const mult = parseFloat(state.profile.activity) || 1.55;
       const goal = state.profile.goal || 'bulk';
+      const act = state.profile.activity || 1.55;
 
       const bmr = sex === 'male'
-        ? (10 * weight) + (6.25 * height) - (5 * age) + 5
-        : (10 * weight) + (6.25 * height) - (5 * age) - 161;
+        ? (10 * w) + (6.25 * h) - (5 * age) + 5
+        : (10 * w) + (6.25 * h) - (5 * age) - 161;
 
-      let kcal = Math.round(bmr * mult);
-      if (goal === 'bulk') kcal += 350;
-      if (goal === 'cut') kcal -= 450;
-      kcal = Math.max(1200, kcal);
+      const tdee = bmr * act;
+      const adj = goal === 'cut' ? -450 : (goal === 'bulk' ? 350 : 0);
+      const kcal = Math.max(1200, Math.round(tdee + adj));
 
-      const pro = Math.round(weight * (goal === 'cut' ? 2.2 : 2.1));
+      const proFactor = goal === 'cut' ? 2.2 : 2.0;
+      const pro = Math.round(w * proFactor);
       const fat = Math.round((kcal * 0.25) / 9);
       const carb = Math.max(40, Math.round((kcal - (pro * 4) - (fat * 9)) / 4));
 
-      document.getElementById('prev-kcal').textContent = kcal;
-      document.getElementById('prev-pro').textContent = `${pro}g`;
-      document.getElementById('prev-carb').textContent = `${carb}g`;
-      document.getElementById('prev-fat').textContent = `${fat}g`;
+      return { w, h, age, kcal, pro, carb, fat };
+    }
 
-      return { weight, height, age, kcal, pro, carb, fat };
+    function computeMacroPreview() {
+      const t = getComputedTargets();
+      document.getElementById('prev-kcal').textContent = t.kcal;
+      document.getElementById('prev-pro').textContent = `${t.pro}g`;
+      document.getElementById('prev-carb').textContent = `${t.carb}g`;
+      document.getElementById('prev-fat').textContent = `${t.fat}g`;
     }
 
     function applyCalculatedTargets() {
-      const res = computeMacroPreview();
-      state.profile.weight = res.weight;
-      state.profile.height = res.height;
-      state.profile.age = res.age;
-      state.targets = { kcal: res.kcal, pro: res.pro, carb: res.carb, fat: res.fat };
+      const t = getComputedTargets();
+      state.profile.weight = t.w;
+      state.profile.height = t.h;
+      state.profile.age = t.age;
+      state.targets = { kcal: t.kcal, pro: t.pro, carb: t.carb, fat: t.fat };
       saveState();
       renderDashboard();
-      showToast(`Targets Applied: ${res.kcal} kcal • ${res.pro}g Pro`);
+      showToast(`Targets Applied: ${t.kcal} kcal • ${t.pro}g Pro`);
     }
 
     function renderDashboard() {
-      const activeMeals = getMealsForDate(selectedDateKey);
-      document.getElementById('active-date-label').textContent = formatDateLabel(selectedDateKey);
+      document.getElementById('log-date-label').textContent = formatDateLabel(selectedDateKey);
 
-      const totals = activeMeals.reduce((acc, item) => {
-        acc.kcal += item.kcal;
-        acc.pro += item.pro;
-        acc.carb += item.carb;
-        acc.fat += item.fat;
-        return acc;
-      }, { kcal: 0, pro: 0, carb: 0, fat: 0 });
+      const meals = getMealsForDate(selectedDateKey);
+      let eatenKcal = 0, eatenPro = 0, eatenCarb = 0, eatenFat = 0;
+      meals.forEach(m => {
+        eatenKcal += Number(m.kcal) || 0;
+        eatenPro  += Number(m.pro)  || 0;
+        eatenCarb += Number(m.carb) || 0;
+        eatenFat  += Number(m.fat)  || 0;
+      });
 
-      const t = state.targets;
-      const kEaten = Math.round(totals.kcal);
-      const pEaten = Math.round(totals.pro * 10) / 10;
-      const cEaten = Math.round(totals.carb * 10) / 10;
-      const fEaten = Math.round(totals.fat * 10) / 10;
+      const tKcal = Math.max(1, state.targets.kcal || 2650);
+      const tPro  = Math.max(1, state.targets.pro  || 145);
+      const tCarb = Math.max(1, state.targets.carb || 340);
+      const tFat  = Math.max(1, state.targets.fat  || 75);
 
-      document.getElementById('ring-kcal-pct').textContent = `${Math.min(100, Math.round((kEaten / Math.max(1, t.kcal)) * 100))}%`;
-      document.getElementById('dash-kcal-eaten').textContent = kEaten;
-      document.getElementById('dash-kcal-goal').textContent = t.kcal;
-      document.getElementById('dash-kcal-rem').textContent = kEaten > t.kcal
-        ? `+${kEaten - t.kcal} kcal surplus`
-        : `${Math.max(0, t.kcal - kEaten)} kcal left`;
+      const circ = 339.29;
+      document.getElementById('kcal-eaten').textContent = Math.round(eatenKcal);
+      document.getElementById('kcal-target').textContent = tKcal;
+      const remKcal = Math.round(tKcal - eatenKcal);
+      document.getElementById('kcal-rem').textContent = remKcal >= 0 ? `${remKcal} kcal left` : `${Math.abs(remKcal)} kcal over`;
+      document.getElementById('kcal-ring').style.strokeDashoffset = circ * (1 - Math.min(1, eatenKcal / tKcal));
 
-      document.getElementById('ring-pro-pct').textContent = `${Math.min(100, Math.round((pEaten / Math.max(1, t.pro)) * 100))}%`;
-      document.getElementById('dash-pro-eaten').textContent = pEaten;
-      document.getElementById('dash-pro-goal').textContent = t.pro;
-      document.getElementById('dash-pro-rem').textContent = pEaten >= t.pro
-        ? 'Protein Target Hit'
-        : `${Math.max(0, Math.round((t.pro - pEaten) * 10) / 10)}g left`;
+      document.getElementById('pro-eaten').textContent = `${Math.round(eatenPro)}g`;
+      document.getElementById('pro-target').textContent = tPro;
+      const remPro = Math.round(tPro - eatenPro);
+      document.getElementById('pro-rem').textContent = remPro >= 0 ? `${remPro}g left` : `+${Math.abs(remPro)}g surplus`;
+      document.getElementById('pro-ring').style.strokeDashoffset = circ * (1 - Math.min(1, eatenPro / tPro));
 
-      document.getElementById('dash-carb-eaten').textContent = cEaten;
-      document.getElementById('dash-carb-goal').textContent = t.carb;
-      document.getElementById('bar-carb').style.width = `${Math.min(100, (cEaten / Math.max(1, t.carb)) * 100)}%`;
+      document.getElementById('carb-eaten').textContent = Math.round(eatenCarb);
+      document.getElementById('carb-target').textContent = tCarb;
+      document.getElementById('carb-bar').style.width = `${Math.min(100, (eatenCarb / tCarb) * 100)}%`;
 
-      document.getElementById('dash-fat-eaten').textContent = fEaten;
-      document.getElementById('dash-fat-goal').textContent = t.fat;
-      document.getElementById('bar-fat').style.width = `${Math.min(100, (fEaten / Math.max(1, t.fat)) * 100)}%`;
+      document.getElementById('fat-eaten').textContent = Math.round(eatenFat);
+      document.getElementById('fat-target').textContent = tFat;
+      document.getElementById('fat-bar').style.width = `${Math.min(100, (eatenFat / tFat) * 100)}%`;
 
-      const circ = 263.89;
-      document.getElementById('ring-kcal').style.strokeDashoffset = circ * (1 - Math.min(1, kEaten / Math.max(1, t.kcal)));
-      document.getElementById('ring-pro').style.strokeDashoffset = circ * (1 - Math.min(1, pEaten / Math.max(1, t.pro)));
+      document.getElementById('log-count-badge').textContent = `${meals.length} ${meals.length === 1 ? 'item' : 'items'}`;
+      const listEl = document.getElementById('daily-log-list');
 
-      const logContainer = document.getElementById('today-log-list');
-      if (activeMeals.length === 0) {
-        logContainer.innerHTML = `
-          <div class="col-span-full text-center py-6 rounded-2xl border border-dashed" style="border-color: var(--border-subtle); color: var(--text-secondary);">
-            <div class="text-xs font-bold">No foods logged for ${formatDateLabel(selectedDateKey)}</div>
-            <div class="text-[11px] mt-0.5">Browse Pantry or Scan a product label to start</div>
+      if (meals.length === 0) {
+        listEl.innerHTML = `
+          <div class="glass-card rounded-2xl p-6 text-center space-y-2">
+            <div class="text-xs sm:text-sm font-extrabold">No fuel logged for ${formatDateLabel(selectedDateKey)}</div>
+            <div class="text-xs" style="color: var(--text-secondary);">Tap "+ Add Food" to pick from Magnit, Pyaterochka, Rostic's, or scan any nutrition label.</div>
           </div>
         `;
         return;
       }
 
-      logContainer.innerHTML = activeMeals.map(item => `
-        <div class="glass-card rounded-2xl p-3 flex items-center justify-between gap-2">
-          <div class="min-w-0 flex-1">
+      listEl.innerHTML = meals.map((item, idx) => `
+        <div class="glass-card rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="min-w-0">
             <div class="flex items-center gap-1.5">
-              <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded pill-soft">${item.store || 'Log'}</span>
-              <span class="text-xs font-extrabold truncate">${item.name}</span>
+              <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md pill-soft">${item.store || 'Pantry'}</span>
+              <span class="text-xs sm:text-sm font-extrabold truncate">${item.name}</span>
             </div>
-            <div class="tabular-nums text-[11px] mt-1" style="color: var(--text-secondary);">
-              ${Math.round(item.kcal)} kcal • <strong style="color: var(--accent-2);">${item.pro.toFixed(1)}g P</strong> • ${item.carb.toFixed(1)}g C • ${item.fat.toFixed(1)}g F
+            <div class="tabular-nums text-[11px] font-bold mt-1" style="color: var(--text-secondary);">
+              <span style="color: var(--accent);">${Math.round(item.kcal)} kcal</span> •
+              <span style="color: var(--accent-2);">${Number(item.pro).toFixed(1)}g P</span> •
+              <span class="text-amber-400">${Number(item.carb).toFixed(1)}g C</span> •
+              <span class="text-purple-400">${Number(item.fat).toFixed(1)}g F</span>
             </div>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="adjustLogGrams('${item.id}', -25)" class="stepper-btn !w-7 !h-7 text-xs">−</button>
-            <span class="tabular-nums text-[11px] font-extrabold w-11 text-center">${item.grams}g</span>
-            <button type="button" onclick="adjustLogGrams('${item.id}', 25)" class="stepper-btn !w-7 !h-7 text-xs">+</button>
-            <button type="button" onclick="deleteLogItem('${item.id}')" aria-label="Delete" class="stepper-btn !w-7 !h-7 text-xs text-rose-400">✕</button>
+
+          <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="adjustLogGrams(${idx}, -25)" class="stepper-btn !w-7 !h-7 text-xs">−</button>
+              <span class="tabular-nums text-xs font-extrabold w-14 text-center">${Math.round(item.grams)}g</span>
+              <button type="button" onclick="adjustLogGrams(${idx}, 25)" class="stepper-btn !w-7 !h-7 text-xs">+</button>
+            </div>
+            <button type="button" onclick="deleteLogItem(${idx})" class="stepper-btn !w-7 !h-7 text-xs text-rose-400" aria-label="Remove item">✕</button>
           </div>
         </div>
       `).join('');
     }
 
-    function adjustLogGrams(logId, delta) {
-      const activeMeals = getMealsForDate(selectedDateKey);
-      const entry = activeMeals.find(m => m.id === logId);
-      if (!entry) return;
-      const nextG = Math.max(10, entry.grams + delta);
-      const ratio = nextG / entry.grams;
-      entry.grams = nextG;
-      entry.kcal *= ratio;
-      entry.pro *= ratio;
-      entry.carb *= ratio;
-      entry.fat *= ratio;
+    function adjustLogGrams(idx, delta) {
+      const meals = getMealsForDate(selectedDateKey);
+      const item = meals[idx];
+      if (!item) return;
+      const oldG = Math.max(1, Number(item.grams) || 100);
+      const newG = Math.max(10, oldG + delta);
+      const ratio = newG / oldG;
+      item.grams = newG;
+      item.kcal = (Number(item.kcal) || 0) * ratio;
+      item.pro  = (Number(item.pro)  || 0) * ratio;
+      item.carb = (Number(item.carb) || 0) * ratio;
+      item.fat  = (Number(item.fat)  || 0) * ratio;
       saveState();
       renderDashboard();
     }
 
-    function deleteLogItem(logId) {
-      state.logsByDate[selectedDateKey] = getMealsForDate(selectedDateKey).filter(m => m.id !== logId);
+    function deleteLogItem(idx) {
+      const meals = getMealsForDate(selectedDateKey);
+      meals.splice(idx, 1);
       saveState();
       renderDashboard();
-      showToast('Removed food item');
+      showToast('Item Removed');
     }
 
     function confirmResetDay() {
@@ -1835,34 +1830,38 @@ service cloud.firestore {
       saveState();
       renderDashboard();
       closeSheet('sheet-reset-day');
-      showToast(`Reset ${formatDateLabel(selectedDateKey)}`);
+      showToast('Day Reset');
     }
 
-    // =========================================================================
-    // 5. PANTRY: RUSSIAN GROCERY & FAST-FOOD CATALOG (COMPACT GRID + SHELF)
-    // =========================================================================
+    // Pantry Catalog State & Functions
     let activeStoreFilter = 'All';
-    let modalSelectedProduct = null;
+    let catalogSearchQuery = '';
+    let activeModalProduct = null;
+    let liveRussiaResults = [];
+
+    function getAllPantryItems() {
+      const savedWithPhotos = (state.savedProducts || []).map(p => ({
+        ...p,
+        img: idbPhotosCache[p.id] || p.img || PHOTO.tvorog
+      }));
+      return [...savedWithPhotos, ...CATALOG_ITEMS];
+    }
 
     function setCatalogViewMode(mode) {
       state.catalogView = mode;
       saveState(false);
-      const gridBtn = document.getElementById('view-btn-grid');
-      const shelfBtn = document.getElementById('view-btn-shelf');
-      if (mode === 'grid') {
-        gridBtn.classList.add('pill-active'); gridBtn.style.color = '';
-        shelfBtn.classList.remove('pill-active'); shelfBtn.style.color = 'var(--text-secondary)';
-      } else {
-        shelfBtn.classList.add('pill-active'); shelfBtn.style.color = '';
-        gridBtn.classList.remove('pill-active'); gridBtn.style.color = 'var(--text-secondary)';
-      }
+      document.querySelectorAll('.cat-view-pill').forEach(btn => {
+        const active = btn.getAttribute('data-cat-view') === mode;
+        if (active) { btn.classList.add('pill-active'); btn.style.color = ''; }
+        else { btn.classList.remove('pill-active'); btn.style.color = 'var(--text-secondary)'; }
+      });
       renderCatalog();
     }
 
-    function selectStoreFilter(storeName) {
-      activeStoreFilter = storeName;
+    function selectStoreFilter(store) {
+      activeStoreFilter = store;
       document.querySelectorAll('.store-pill').forEach(btn => {
-        const active = btn.getAttribute('data-store') === storeName;
+        const active = btn.getAttribute('data-store') === store;
         if (active) { btn.classList.add('pill-active'); btn.style.color = ''; }
         else { btn.classList.remove('pill-active'); btn.style.color = 'var(--text-secondary)'; }
       });
@@ -1870,98 +1869,163 @@ service cloud.firestore {
     }
 
     function onCatalogSearchInput() {
+      catalogSearchQuery = (document.getElementById('catalog-search').value || '').trim().toLowerCase();
       renderCatalog();
     }
 
-    function getAllCatalogProducts() {
-      const saved = state.savedProducts.map(p => ({
-        ...p,
-        img: photoCache[p.id] || p.img || PHOTO.tvorog
-      }));
-      return [...saved, ...RUSSIA_CATALOG];
-    }
-
-    function renderProductCardHTML(prod, isShelfItem = false) {
-      const fallbackUri = getMonogramFallbackDataUri(prod.name);
+    function renderProductCardHTML(prod, isShelf = false) {
+      const safeAlt = String(prod.name).replace(/"/g, '&quot;');
       return `
-        <div onclick="openProductLogModal('${prod.id}')" class="glass-card pressable rounded-2xl overflow-hidden flex flex-col justify-between ${isShelfItem ? 'shelf-item' : ''}">
-          <div>
-            <div class="relative w-full aspect-[4/3] bg-slate-900 overflow-hidden">
-              <img src="${prod.img}" alt="${prod.name}" loading="lazy"
-                   onerror="this.onerror=null; this.src='${fallbackUri}';"
-                   class="w-full h-full object-cover transition-transform duration-300 hover:scale-105" />
-              <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-slate-950/80 text-white backdrop-blur-md border border-white/15">
+        <div class="${isShelf ? 'shelf-item' : ''} glass-card rounded-2xl overflow-hidden flex flex-col justify-between">
+          <div onclick="openProductLogModal('${prod.id}')" class="pressable">
+            <div class="relative h-24 sm:h-28 w-full overflow-hidden bg-slate-900">
+              <img src="${prod.img}" alt="${safeAlt}" loading="lazy" onerror="this.onerror=null;this.src=window.fallbackProductSvg(this.alt);" class="w-full h-full object-cover" />
+              <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[9px] font-extrabold uppercase backdrop-blur-md bg-slate-950/75 text-white border border-white/15">
                 ${prod.store}
               </span>
-              <button type="button" onclick="event.stopPropagation(); quickAddOnePack('${prod.id}')" title="Instant Add (${prod.packG || 100}g)"
-                      class="pressable absolute bottom-2 right-2 w-8 h-8 rounded-full pill-active flex items-center justify-center text-base font-black shadow-lg">
-                +
-              </button>
             </div>
-            <div class="p-2.5 sm:p-3">
-              <h3 class="text-xs sm:text-sm font-extrabold leading-snug line-clamp-2 min-h-[2.35rem]">${prod.name}</h3>
-              <div class="flex items-center justify-between gap-1 mt-2 tabular-nums">
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold" style="background: var(--bg-input);">${prod.kcal} kcal</span>
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold pill-soft">${prod.pro}g Pro</span>
+            <div class="p-2.5 space-y-1">
+              <h3 class="text-xs font-extrabold leading-snug line-clamp-2 min-h-[2rem]">${prod.name}</h3>
+              <div class="tabular-nums text-[10px] font-bold" style="color: var(--text-secondary);">
+                <span style="color: var(--accent);">${Math.round(prod.kcal)} kcal</span> •
+                <span style="color: var(--accent-2);">${Number(prod.pro).toFixed(1)}g P</span>
               </div>
             </div>
+          </div>
+
+          <div class="px-2.5 pb-2.5 pt-1 flex items-center gap-1.5">
+            <button type="button" onclick="openProductLogModal('${prod.id}')" class="pressable flex-1 py-1.5 rounded-xl text-[10px] font-extrabold border" style="border-color: var(--border-subtle);">
+              Portion
+            </button>
+            <button type="button" onclick="quickAddOnePack('${prod.id}')" class="pressable pill-active px-2.5 py-1.5 rounded-xl text-[10px] font-extrabold tabular-nums">
+              +${prod.packG || 100}g
+            </button>
           </div>
         </div>
       `;
     }
 
     function renderCatalog() {
-      const container = document.getElementById('catalog-content-container');
-      const query = (document.getElementById('catalog-search-input').value || '').trim().toLowerCase();
-      const allItems = getAllCatalogProducts();
+      const container = document.getElementById('catalog-items-container');
+      const all = getAllPantryItems();
 
-      const filtered = allItems.filter(p => {
-        const storeOk = activeStoreFilter === 'All' || p.store === activeStoreFilter;
-        const textOk = !query || p.name.toLowerCase().includes(query) || p.store.toLowerCase().includes(query);
-        return storeOk && textOk;
+      const filtered = all.filter(p => {
+        const matchStore = activeStoreFilter === 'All' || p.store === activeStoreFilter;
+        const matchSearch = !catalogSearchQuery ||
+          p.name.toLowerCase().includes(catalogSearchQuery) ||
+          p.store.toLowerCase().includes(catalogSearchQuery);
+        return matchStore && matchSearch;
       });
 
       if (filtered.length === 0) {
         container.innerHTML = `
-          <div class="glass-card rounded-3xl p-8 text-center space-y-2">
-            <div class="text-sm font-extrabold">No items match "${query}"</div>
-            <p class="text-xs" style="color: var(--text-secondary);">Tap "Live Russia DB Search" above to query Open Food Facts Russia online.</p>
+          <div class="glass-card rounded-3xl p-6 text-center space-y-2.5">
+            <div class="text-sm font-extrabold">No local matches found</div>
+            <p class="text-xs" style="color: var(--text-secondary);">Tap "Russia DB" above to search live Russian supermarket products from Open Food Facts.</p>
+            <button type="button" onclick="runLiveRussiaSearch()" class="pressable pill-active px-4 py-2 rounded-xl text-xs font-extrabold">Search Live Russia DB</button>
           </div>
         `;
         return;
       }
 
-      if (state.catalogView === 'shelf' && activeStoreFilter === 'All' && !query) {
-        const stores = ['Magnit', 'Pyaterochka', 'K&B', "Rostic's", 'Vkusno', 'Burger King', 'Supps'];
-        if (state.savedProducts.length > 0) stores.unshift('My Saved');
-
-        container.innerHTML = `<div class="space-y-4">` + stores.map(st => {
-          const items = filtered.filter(p => p.store === st);
-          if (!items.length) return '';
+      if (state.catalogView === 'shelf' && activeStoreFilter === 'All' && !catalogSearchQuery) {
+        const stores = ['My Saved', 'Magnit', 'Pyaterochka', 'K&B', "Rostic's", 'Vkusno', 'Burger King', 'Supps'];
+        container.innerHTML = `<div class="space-y-4">` + stores.map(storeName => {
+          const group = filtered.filter(i => i.store === storeName);
+          if (group.length === 0) return '';
           return `
             <div class="space-y-2">
               <div class="flex items-center justify-between px-1">
-                <h3 class="text-sm font-extrabold">${st}</h3>
-                <span class="text-[11px] font-bold" style="color: var(--text-secondary);">${items.length} items →</span>
+                <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--accent);">${storeName}</h3>
+                <span class="text-[10px] font-mono font-bold" style="color: var(--text-secondary);">${group.length} items →</span>
               </div>
               <div class="shelf-row no-scrollbar">
-                ${items.map(p => renderProductCardHTML(p, true)).join('')}
+                ${group.map(item => renderProductCardHTML(item, true)).join('')}
               </div>
             </div>
           `;
         }).join('') + `</div>`;
-        return;
+      } else {
+        container.innerHTML = `
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
+            ${filtered.map(item => renderProductCardHTML(item, false)).join('')}
+          </div>
+        `;
       }
+    }
 
-      container.innerHTML = `
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-[10px] sm:gap-3.5">
-          ${filtered.map(p => renderProductCardHTML(p, false)).join('')}
-        </div>
-      `;
+    async function runLiveRussiaSearch() {
+      const q = (document.getElementById('catalog-search').value || '').trim() || 'творог';
+      const box = document.getElementById('live-russia-box');
+      const status = document.getElementById('live-russia-status');
+      const grid = document.getElementById('live-russia-grid');
+
+      box.classList.remove('hidden');
+      status.textContent = `Searching OpenFoodFacts Russia for "${q}"...`;
+      grid.innerHTML = '';
+
+      try {
+        const url = `https://ru.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=12`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const products = (data.products || []).filter(p => p.product_name && p.nutriments && (p.nutriments['energy-kcal_100g'] || p.nutriments.proteins_100g));
+
+        liveRussiaResults = products.slice(0, 8).map((p, idx) => ({
+          id: `live_${Date.now()}_${idx}`,
+          store: 'Russia DB',
+          name: p.product_name,
+          kcal: Math.round(Number(p.nutriments['energy-kcal_100g']) || 0),
+          pro: Math.round((Number(p.nutriments.proteins_100g) || 0) * 10) / 10,
+          carb: Math.round((Number(p.nutriments.carbohydrates_100g) || 0) * 10) / 10,
+          fat: Math.round((Number(p.nutriments.fat_100g) || 0) * 10) / 10,
+          packG: 100,
+          img: p.image_front_small_url || p.image_url || PHOTO.tvorog
+        }));
+
+        if (liveRussiaResults.length === 0) {
+          status.textContent = `No OpenFoodFacts Russia matches for "${q}"`;
+          return;
+        }
+
+        status.textContent = `Found ${liveRussiaResults.length} Live Products in Russia DB`;
+        grid.innerHTML = liveRussiaResults.map((item, idx) => `
+          <div class="glass-card rounded-2xl p-2.5 flex flex-col justify-between gap-2">
+            <div>
+              <img src="${item.img}" alt="${item.name.replace(/"/g, '&quot;')}" onerror="this.onerror=null;this.src=window.fallbackProductSvg(this.alt);" class="w-full h-20 object-cover rounded-xl mb-1.5 bg-slate-900" />
+              <div class="text-[11px] font-extrabold line-clamp-2">${item.name}</div>
+              <div class="tabular-nums text-[10px] font-bold mt-0.5" style="color: var(--text-secondary);">${item.kcal} kcal • ${item.pro}g P</div>
+            </div>
+            <button type="button" onclick="saveLiveItem(${idx})" class="pressable pill-soft w-full py-1.5 rounded-xl text-[10px] font-extrabold">+ Save & Log 100g</button>
+          </div>
+        `).join('');
+      } catch (e) {
+        status.textContent = 'Russia DB unreachable right now — check internet connection';
+      }
+    }
+
+    function saveLiveItem(idx) {
+      const item = liveRussiaResults[idx];
+      if (!item) return;
+      const savedCopy = { ...item, id: 'saved_' + Date.now(), store: 'My Saved' };
+      state.savedProducts.unshift(savedCopy);
+      getMealsForDate(selectedDateKey).unshift({
+        id: 'log_' + Date.now(),
+        store: 'Russia DB',
+        name: item.name,
+        grams: 100,
+        kcal: item.kcal,
+        pro: item.pro,
+        carb: item.carb,
+        fat: item.fat
+      });
+      saveState();
+      renderCatalog();
+      renderDashboard();
+      showToast(`Saved & Logged 100g ${item.name}`);
     }
 
     function quickAddOnePack(prodId) {
-      const prod = getAllCatalogProducts().find(p => p.id === prodId);
+      const prod = getAllPantryItems().find(p => p.id === prodId);
       if (!prod) return;
       const g = prod.packG || 100;
       const r = g / 100;
@@ -1977,37 +2041,36 @@ service cloud.firestore {
       });
       saveState();
       renderDashboard();
-      showToast(`Added ${prod.name} (${g}g)`);
+      showToast(`Logged ${g}g ${prod.name}`);
     }
 
     function openProductLogModal(prodId) {
-      const prod = getAllCatalogProducts().find(p => p.id === prodId);
+      const prod = getAllPantryItems().find(p => p.id === prodId);
       if (!prod) return;
-      modalSelectedProduct = prod;
+      activeModalProduct = prod;
 
       const imgEl = document.getElementById('modal-prod-img');
-      imgEl.onerror = () => { imgEl.onerror = null; imgEl.src = getMonogramFallbackDataUri(prod.name); };
       imgEl.src = prod.img;
+      imgEl.alt = prod.name;
+      imgEl.onerror = function () { this.onerror = null; this.src = fallbackProductSvg(prod.name); };
+
       document.getElementById('modal-prod-store').textContent = prod.store;
       document.getElementById('modal-prod-name').textContent = prod.name;
-      document.getElementById('modal-prod-sub').textContent = `Per 100g: ${prod.kcal} kcal • ${prod.pro}g Pro • ${prod.carb}g Carb • ${prod.fat}g Fat`;
-
-      const defG = prod.packG || 100;
-      document.getElementById('modal-grams-input').value = defG;
-      document.getElementById('modal-pack-chip').textContent = `1 Pack (${defG}g)`;
-
+      document.getElementById('modal-prod-sub').textContent = `Per 100g: ${Math.round(prod.kcal)} kcal • ${prod.pro}g Pro • ${prod.carb}g Carb • ${prod.fat}g Fat`;
+      document.getElementById('modal-pack-chip').textContent = `1 Pack (${prod.packG || 100}g)`;
+      document.getElementById('modal-grams-input').value = prod.packG || 100;
       updateModalMacroPreview();
       openSheet('sheet-product-log');
     }
 
     function setModalGrams(g) {
-      document.getElementById('modal-grams-input').value = g;
+      document.getElementById('modal-grams-input').value = Math.max(1, g);
       updateModalMacroPreview();
     }
 
     function setModalPackGrams() {
-      if (!modalSelectedProduct) return;
-      setModalGrams(modalSelectedProduct.packG || 100);
+      if (!activeModalProduct) return;
+      setModalGrams(activeModalProduct.packG || 100);
     }
 
     function stepModalGrams(delta) {
@@ -2018,142 +2081,90 @@ service cloud.firestore {
     }
 
     function updateModalMacroPreview() {
-      if (!modalSelectedProduct) return;
+      if (!activeModalProduct) return;
       const g = Math.max(1, parseFloat(document.getElementById('modal-grams-input').value) || 100);
       const r = g / 100;
-      document.getElementById('modal-prev-kcal').textContent = Math.round(modalSelectedProduct.kcal * r);
-      document.getElementById('modal-prev-pro').textContent = `${(modalSelectedProduct.pro * r).toFixed(1)}g`;
-      document.getElementById('modal-prev-carb').textContent = `${(modalSelectedProduct.carb * r).toFixed(1)}g`;
-      document.getElementById('modal-prev-fat').textContent = `${(modalSelectedProduct.fat * r).toFixed(1)}g`;
+      document.getElementById('modal-prev-kcal').textContent = Math.round(activeModalProduct.kcal * r);
+      document.getElementById('modal-prev-pro').textContent = `${(activeModalProduct.pro * r).toFixed(1)}g`;
+      document.getElementById('modal-prev-carb').textContent = `${(activeModalProduct.carb * r).toFixed(1)}g`;
+      document.getElementById('modal-prev-fat').textContent = `${(activeModalProduct.fat * r).toFixed(1)}g`;
     }
 
     function confirmAddProductFromModal() {
-      if (!modalSelectedProduct) return;
+      if (!activeModalProduct) return;
       const g = Math.max(1, parseFloat(document.getElementById('modal-grams-input').value) || 100);
       const r = g / 100;
       getMealsForDate(selectedDateKey).unshift({
         id: 'log_' + Date.now(),
-        store: modalSelectedProduct.store,
-        name: modalSelectedProduct.name,
+        store: activeModalProduct.store,
+        name: activeModalProduct.name,
         grams: g,
-        kcal: modalSelectedProduct.kcal * r,
-        pro: modalSelectedProduct.pro * r,
-        carb: modalSelectedProduct.carb * r,
-        fat: modalSelectedProduct.fat * r
+        kcal: activeModalProduct.kcal * r,
+        pro: activeModalProduct.pro * r,
+        carb: activeModalProduct.carb * r,
+        fat: activeModalProduct.fat * r
       });
       saveState();
       renderDashboard();
       closeSheet('sheet-product-log');
-      showToast(`Logged ${g}g ${modalSelectedProduct.name}`);
-    }
-
-    // Live Russia Open Food Facts API Search
-    let liveOffResults = [];
-    async function runLiveRussiaSearch() {
-      const q = (document.getElementById('catalog-search-input').value || '').trim() || 'Творог';
-      const drawer = document.getElementById('live-russia-drawer');
-      const status = document.getElementById('live-russia-status');
-      const grid = document.getElementById('live-russia-grid');
-
-      drawer.classList.remove('hidden');
-      status.textContent = `Searching Open Food Facts Russia for "${q}"...`;
-      grid.innerHTML = '';
-
-      try {
-        const res = await fetch(`https://ru.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=12`);
-        if (!res.ok) throw new Error('API Error');
-        const data = await res.json();
-        const items = (data.products || []).filter(p => p.product_name || p.product_name_ru);
-
-        liveOffResults = items.slice(0, 8).map((p, idx) => {
-          const n = p.nutriments || {};
-          return {
-            id: `off_${Date.now()}_${idx}`,
-            store: 'My Saved',
-            name: p.product_name || p.product_name_ru || q,
-            kcal: Math.round(Number(n['energy-kcal_100g'] || n['energy-kcal'] || 0)),
-            pro: Math.round(Number(n.proteins_100g || 0) * 10) / 10,
-            carb: Math.round(Number(n.carbohydrates_100g || 0) * 10) / 10,
-            fat: Math.round(Number(n.fat_100g || 0) * 10) / 10,
-            packG: 100,
-            img: p.image_front_small_url || p.image_front_url || PHOTO.tvorog
-          };
-        });
-
-        if (!liveOffResults.length) {
-          status.textContent = `No online results for "${q}"`;
-          return;
-        }
-
-        status.textContent = `Found ${liveOffResults.length} Live Products from Russia DB`;
-        grid.innerHTML = liveOffResults.map((item, idx) => `
-          <div class="glass-card rounded-2xl overflow-hidden flex flex-col justify-between">
-            <div>
-              <img src="${item.img}" alt="${item.name}" onerror="this.onerror=null; this.src='${PHOTO.tvorog}';" class="w-full aspect-[4/3] object-cover bg-slate-900" />
-              <div class="p-2.5">
-                <div class="text-xs font-extrabold line-clamp-2">${item.name}</div>
-                <div class="tabular-nums text-[10px] font-bold mt-1" style="color: var(--text-secondary);">
-                  ${item.kcal} kcal • <span style="color: var(--accent-2);">${item.pro}g P</span> • ${item.carb}g C • ${item.fat}g F
-                </div>
-              </div>
-            </div>
-            <div class="p-2 pt-0 grid grid-cols-2 gap-1">
-              <button type="button" onclick="saveLiveItem(${idx}, false)" class="pressable py-1.5 rounded-lg text-[10px] font-extrabold border" style="border-color: var(--border-subtle);">+ Save</button>
-              <button type="button" onclick="saveLiveItem(${idx}, true)" class="pressable pill-active py-1.5 rounded-lg text-[10px] font-extrabold">+ Log</button>
-            </div>
-          </div>
-        `).join('');
-      } catch (e) {
-        status.textContent = 'Could not reach Open Food Facts Russia — check connection';
-      }
-    }
-
-    function saveLiveItem(idx, andLog) {
-      const item = liveOffResults[idx];
-      if (!item) return;
-      const savedObj = { ...item, id: 'saved_' + Date.now() };
-      state.savedProducts.unshift(savedObj);
-      if (andLog) {
-        getMealsForDate(selectedDateKey).unshift({
-          id: 'log_' + Date.now(),
-          store: 'Russia DB',
-          name: savedObj.name,
-          grams: 100,
-          kcal: savedObj.kcal,
-          pro: savedObj.pro,
-          carb: savedObj.carb,
-          fat: savedObj.fat
-        });
-      }
-      saveState();
-      renderCatalog();
-      renderDashboard();
-      showToast(andLog ? `Saved & Logged ${savedObj.name}` : `Saved ${savedObj.name}`);
+      showToast(`Added ${g}g ${activeModalProduct.name}`);
     }
 
     // =========================================================================
-    // 6. AI + OCR NUTRITION LABEL SCANNER (GEMINI MULTIMODAL + ATWATER FIX)
+    // 6. AI + RUSSIAN/ENGLISH OCR NUTRITION LABEL SCANNER (WORKS ON GITHUB PAGES)
     // =========================================================================
     let scannedPhotoDataUrl = null;
-    let userManuallyEditedKcal = false;
+
+    function highlightScanMacroBoxes() {
+      const fields = [
+        { input: 'scan-kcal-100', box: 'box-scan-kcal' },
+        { input: 'scan-pro-100',  box: 'box-scan-pro' },
+        { input: 'scan-carb-100', box: 'box-scan-carb' },
+        { input: 'scan-fat-100',  box: 'box-scan-fat' }
+      ];
+      fields.forEach(f => {
+        const val = parseFloat(document.getElementById(f.input).value) || 0;
+        const box = document.getElementById(f.box);
+        if (val <= 0) {
+          box.style.borderColor = 'rgba(251, 191, 36, 0.45)';
+        } else {
+          box.style.borderColor = '';
+        }
+      });
+    }
+
+    function clearScannerFields() {
+      scannedPhotoDataUrl = null;
+      const imgEl = document.getElementById('scan-preview-img');
+      imgEl.src = '';
+      imgEl.classList.add('hidden');
+      document.getElementById('scan-placeholder').classList.remove('hidden');
+
+      document.getElementById('scan-prod-name').value = '';
+      document.getElementById('scan-pack-size').value = 100;
+      document.getElementById('scan-kcal-100').value = 0;
+      document.getElementById('scan-pro-100').value = 0;
+      document.getElementById('scan-carb-100').value = 0;
+      document.getElementById('scan-fat-100').value = 0;
+      document.getElementById('scan-badge-status').textContent = 'Per 100g / 100ml Values';
+
+      ['box-scan-kcal', 'box-scan-pro', 'box-scan-carb', 'box-scan-fat'].forEach(id => {
+        document.getElementById(id).style.borderColor = '';
+      });
+      setScanPortionAmount(100, '100', true);
+      showToast('Scanner Cleared');
+    }
 
     function stepScanMacro(inputId, delta) {
       const el = document.getElementById(inputId);
       const curr = parseFloat(el.value) || 0;
       const next = Math.max(0, Math.round((curr + delta) * 10) / 10);
       el.value = next;
-      if (inputId === 'scan-kcal-100') {
-        userManuallyEditedKcal = true;
-        updateScanPortionPreview();
-      } else {
-        onScanMacroEdited();
-      }
+      onScanMacroEdited();
     }
 
     function onScanMacroEdited() {
-      if (!userManuallyEditedKcal) {
-        recalculateAtwaterCalories(true);
-      }
+      highlightScanMacroBoxes();
       updateScanPortionPreview();
     }
 
@@ -2163,25 +2174,78 @@ service cloud.firestore {
       const f = Math.max(0, parseFloat(document.getElementById('scan-fat-100').value) || 0);
       const kcal = Math.round((p * 4) + (c * 4) + (f * 9));
       document.getElementById('scan-kcal-100').value = kcal;
-      userManuallyEditedKcal = false;
+      highlightScanMacroBoxes();
       updateScanPortionPreview();
-      if (!silent) showToast(`Atwater Calories: ${kcal} kcal / 100g`);
+      if (!silent) showToast(`Calculated: ${kcal} kcal / 100g`);
     }
 
-    function setScanPortionAmount(val) {
-      document.getElementById('scan-portion-amount').value = val;
+    function updatePortionPresetHighlight(presetKey) {
+      document.querySelectorAll('.scan-portion-pill').forEach(btn => {
+        const active = btn.getAttribute('data-portion-preset') === presetKey;
+        if (active) {
+          btn.classList.add('pill-active');
+          btn.classList.remove('border');
+          btn.style.color = '';
+        } else {
+          btn.classList.remove('pill-active');
+          btn.classList.add('border');
+          btn.style.borderColor = 'var(--border-subtle)';
+          btn.style.color = 'var(--text-secondary)';
+        }
+      });
+    }
+
+    function onPackSizeChanged() {
+      const pack = Math.max(1, Math.round(parseFloat(document.getElementById('scan-pack-size').value) || 100));
+      document.getElementById('btn-portion-pack').textContent = `Full Pack (${pack}g)`;
+    }
+
+    function setScanPortionAmount(val, presetKey = null, silent = false) {
+      const amount = Math.max(1, Math.round(Number(val) || 100));
+      document.getElementById('scan-portion-amount').value = amount;
+      const pack = Math.max(1, Math.round(parseFloat(document.getElementById('scan-pack-size').value) || 100));
+
+      let activeKey = presetKey;
+      if (!activeKey) {
+        if (amount === 100) activeKey = '100';
+        else if (amount === 200) activeKey = '200';
+        else if (amount === 250) activeKey = '250';
+        else if (amount === 500) activeKey = '500';
+        else if (amount === pack) activeKey = 'pack';
+      }
+      updatePortionPresetHighlight(activeKey);
       updateScanPortionPreview();
+
+      const readout = document.getElementById('scan-portion-readout-box');
+      if (readout) {
+        readout.style.transform = 'scale(1.04)';
+        setTimeout(() => { readout.style.transform = 'scale(1)'; }, 180);
+      }
+      if (!silent) showToast(`Portion set to ${amount} g/ml`);
     }
 
     function setScanPortionToPack() {
-      const pack = Math.max(1, parseFloat(document.getElementById('scan-pack-size').value) || 100);
-      setScanPortionAmount(pack);
+      const pack = Math.max(1, Math.round(parseFloat(document.getElementById('scan-pack-size').value) || 100));
+      setScanPortionAmount(pack, 'pack');
     }
 
     function stepScanPortion(delta) {
       const el = document.getElementById('scan-portion-amount');
       const curr = parseFloat(el.value) || 100;
-      el.value = Math.max(5, curr + delta);
+      const next = Math.max(5, curr + delta);
+      setScanPortionAmount(next, null, true);
+    }
+
+    function onManualPortionInput() {
+      const val = Math.max(1, parseFloat(document.getElementById('scan-portion-amount').value) || 100);
+      const pack = Math.max(1, Math.round(parseFloat(document.getElementById('scan-pack-size').value) || 100));
+      let key = null;
+      if (val === 100) key = '100';
+      else if (val === 200) key = '200';
+      else if (val === 250) key = '250';
+      else if (val === 500) key = '500';
+      else if (val === pack) key = 'pack';
+      updatePortionPresetHighlight(key);
       updateScanPortionPreview();
     }
 
@@ -2208,19 +2272,21 @@ service cloud.firestore {
 
       document.getElementById('scan-prod-name').value = 'Prostokvashino Milk 2.5% (Белки 2.8 / Жиры 2.5 / Углеводы 4.7)';
       document.getElementById('scan-pack-size').value = 930;
+      onPackSizeChanged();
       document.getElementById('scan-kcal-100').value = 53;
       document.getElementById('scan-pro-100').value = 2.8;
       document.getElementById('scan-carb-100').value = 4.7;
       document.getElementById('scan-fat-100').value = 2.5;
-      document.getElementById('scan-portion-amount').value = 250;
-      userManuallyEditedKcal = false;
 
-      document.getElementById('scan-badge-status').textContent = 'Extracted All 4 Macros (220 kJ → 53 kcal)';
-      updateScanPortionPreview();
-      showToast('Scanned Russian Milk 2.5% (All 4 Macros)');
+      ['box-scan-kcal', 'box-scan-pro', 'box-scan-carb', 'box-scan-fat'].forEach(id => {
+        document.getElementById(id).style.borderColor = '';
+      });
+      document.getElementById('scan-badge-status').textContent = 'Demo Loaded: All 4 Macros (220 kJ → 53 kcal)';
+      setScanPortionAmount(250, '250', true);
+      showToast('Demo Russian Milk 2.5% Loaded');
     }
 
-    function compressImageToDataUrl(file, maxDim = 540, quality = 0.78) {
+    function compressImageToDataUrl(file, maxDim = 640, quality = 0.82) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {
@@ -2245,6 +2311,96 @@ service cloud.firestore {
         reader.onerror = reject;
         reader.readAsDataURL(file);
       });
+    }
+
+    // High-contrast grayscale upscaling for sharp Cyrillic (Russian) + English OCR
+    function preprocessImageForOCR(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const targetMax = 1400;
+            const scale = Math.min(2.2, Math.max(1, targetMax / Math.max(img.width, img.height)));
+            const w = Math.round(img.width * scale);
+            const h = Math.round(img.height * scale);
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.filter = 'grayscale(100%) contrast(150%) brightness(106%)';
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', 0.92));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Parses Russian ("Белки / Жиры / Углеводы / ккал / кДж / Масса нетто") & English labels
+    function parseNutritionLabelText(rawText) {
+      const normalized = (rawText || '')
+        .replace(/\r?\n+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      const extractNum = (regex) => {
+        const m = normalized.match(regex);
+        if (!m || !m[1]) return null;
+        const val = parseFloat(m[1].replace(',', '.'));
+        return Number.isFinite(val) ? val : null;
+      };
+
+      const pro = extractNum(/(?:белк[а-яё]*|[68]елк[а-яё]*|protein[s]?)\s*(?:не\s*менее|в\s*т\.?\s*ч\.?)?\s*[:\-–—=]?\s*(\d+(?:[.,]\d+)?)/i);
+      const fat = extractNum(/(?:жир[а-яё]*|жнр[а-яё]*|total\s*fat|fat[s]?)\s*(?:не\s*менее|в\s*т\.?\s*ч\.?)?\s*[:\-–—=]?\s*(\d+(?:[.,]\d+)?)/i);
+      const carb = extractNum(/(?:углевод[а-яёь]*|углeвод[а-яё]*|total\s*carbohydrate[s]?|carbohydrate[s]?|carb[s]?)\s*(?:не\s*менее|в\s*т\.?\s*ч\.?)?\s*[:\-–—=]?\s*(\d+(?:[.,]\d+)?)/i);
+
+      let kcal = extractNum(/(\d+(?:[.,]\d+)?)\s*(?:ккал|kcal|kkal)/i);
+      if (kcal === null) {
+        const kj = extractNum(/(\d+(?:[.,]\d+)?)\s*(?:кдж|kj)/i);
+        if (kj !== null && kj > 0) {
+          kcal = Math.round(kj / 4.184);
+        }
+      }
+
+      let packG = null;
+      const packMatch = normalized.match(/(?:масса\s*нетто|объ[её]м|net\s*w(?:eigh)?t)\s*[:\-–—=]?\s*(\d+(?:[.,]\d+)?)\s*(кг|kg|л|l|г|гр|g|мл|ml)?/i);
+      if (packMatch && packMatch[1]) {
+        let num = parseFloat(packMatch[1].replace(',', '.'));
+        const unit = (packMatch[2] || '').toLowerCase();
+        if (unit === 'кг' || unit === 'kg' || unit === 'л' || unit === 'l') {
+          num = num * 1000;
+        }
+        if (Number.isFinite(num) && num >= 5 && num <= 10000) {
+          packG = Math.round(num);
+        }
+      }
+
+      return {
+        calories_kcal: kcal,
+        protein_g: pro,
+        carbs_g: carb,
+        fat_g: fat,
+        pack_size_g: packG
+      };
+    }
+
+    async function runClientRussianEnglishOCR(ocrDataUrl, onProgress) {
+      if (!window.Tesseract) {
+        throw new Error('OCR library unavailable');
+      }
+      const result = await window.Tesseract.recognize(ocrDataUrl, 'rus+eng', {
+        logger: (m) => {
+          if (m.status === 'recognizing text' && typeof m.progress === 'number' && onProgress) {
+            onProgress(Math.round(m.progress * 100));
+          }
+        }
+      });
+      const text = result?.data?.text || '';
+      return parseNutritionLabelText(text);
     }
 
     async function extractNutritionWithGemini(base64Data) {
@@ -2277,24 +2433,16 @@ service cloud.firestore {
         }
       };
 
-      const delays = [1000, 2000, 4000];
-      for (let attempt = 0; attempt <= delays.length; attempt++) {
-        try {
-          const res = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = await res.json();
-          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (!rawText) throw new Error('Empty response');
-          return JSON.parse(rawText);
-        } catch (err) {
-          if (attempt === delays.length) throw err;
-          await new Promise(r => setTimeout(r, delays[attempt]));
-        }
-      }
+      const res = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) throw new Error('Empty response');
+      return JSON.parse(rawText);
     }
 
     async function handleScanImageUpload(event) {
@@ -2303,46 +2451,76 @@ service cloud.firestore {
 
       const overlay = document.getElementById('scan-loading-overlay');
       const loadText = document.getElementById('scan-loading-text');
+      const loadBar = document.getElementById('scan-loading-bar');
       overlay.classList.remove('hidden');
-      loadText.textContent = 'Reading Nutrition Label...';
+      loadText.textContent = 'Preparing Label Photo...';
+      loadBar.style.width = '15%';
 
       try {
-        const compressedUrl = await compressImageToDataUrl(file, 640, 0.8);
+        const compressedUrl = await compressImageToDataUrl(file, 640, 0.82);
         scannedPhotoDataUrl = compressedUrl;
         const imgEl = document.getElementById('scan-preview-img');
         imgEl.src = compressedUrl;
         imgEl.classList.remove('hidden');
         document.getElementById('scan-placeholder').classList.add('hidden');
 
-        const base64Only = compressedUrl.split(',')[1];
-        const parsed = await extractNutritionWithGemini(base64Only);
+        let parsed = null;
+        let engineUsed = 'Russian + English OCR';
 
-        const p = Math.max(0, Math.round((Number(parsed.protein_g) || 0) * 10) / 10);
-        const c = Math.max(0, Math.round((Number(parsed.carbs_g) || 0) * 10) / 10);
-        const f = Math.max(0, Math.round((Number(parsed.fat_g) || 0) * 10) / 10);
-        let kcal = Math.round(Number(parsed.calories_kcal) || 0);
+        try {
+          loadText.textContent = 'Scanning Nutrition Table...';
+          loadBar.style.width = '35%';
+          const base64Only = compressedUrl.split(',')[1];
+          parsed = await extractNutritionWithGemini(base64Only);
+          engineUsed = 'AI Vision';
+        } catch (geminiErr) {
+          loadText.textContent = 'Reading Russian & English Text... 10%';
+          loadBar.style.width = '25%';
+          const ocrReadyUrl = await preprocessImageForOCR(file);
+          parsed = await runClientRussianEnglishOCR(ocrReadyUrl, (pct) => {
+            loadText.textContent = `Reading Russian & English Text... ${pct}%`;
+            loadBar.style.width = `${Math.max(25, pct)}%`;
+          });
+        }
+
+        const p = parsed?.protein_g != null ? Math.max(0, Math.round(Number(parsed.protein_g) * 10) / 10) : 0;
+        const c = parsed?.carbs_g != null ? Math.max(0, Math.round(Number(parsed.carbs_g) * 10) / 10) : 0;
+        const f = parsed?.fat_g != null ? Math.max(0, Math.round(Number(parsed.fat_g) * 10) / 10) : 0;
+        let kcal = parsed?.calories_kcal != null ? Math.round(Number(parsed.calories_kcal)) : 0;
+
         const atwaterKcal = Math.round((p * 4) + (c * 4) + (f * 9));
-        if (kcal <= 0 && atwaterKcal > 0) kcal = atwaterKcal;
+        if (kcal <= 0 && atwaterKcal > 0) {
+          kcal = atwaterKcal;
+        }
 
-        document.getElementById('scan-prod-name').value = parsed.product_name || file.name.replace(/\.[^/.]+$/, '');
-        document.getElementById('scan-pack-size').value = Math.round(Number(parsed.pack_size_g) || 100);
+        const cleanFileName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ');
+        const finalName = (parsed?.product_name || '').trim() || (cleanFileName && !/^img|^pxl|^photo/i.test(cleanFileName) ? cleanFileName : 'Scanned Product');
+        const packSize = parsed?.pack_size_g ? Math.round(Number(parsed.pack_size_g)) : 100;
+
+        document.getElementById('scan-prod-name').value = finalName;
+        document.getElementById('scan-pack-size').value = packSize;
+        onPackSizeChanged();
         document.getElementById('scan-kcal-100').value = kcal;
         document.getElementById('scan-pro-100').value = p;
         document.getElementById('scan-carb-100').value = c;
         document.getElementById('scan-fat-100').value = f;
-        userManuallyEditedKcal = kcal > 0;
 
-        document.getElementById('scan-badge-status').textContent = 'AI Vision Extracted All 4 Macros';
+        highlightScanMacroBoxes();
         updateScanPortionPreview();
-        showToast('Label Extracted Successfully');
-      } catch (err) {
-        const fallbackName = file.name.replace(/\.[^/.]+$/, '') || 'Scanned Product';
-        if (!document.getElementById('scan-prod-name').value) {
-          document.getElementById('scan-prod-name').value = fallbackName;
+
+        const foundCount = [kcal > 0, p > 0, c > 0, f > 0].filter(Boolean).length;
+        if (foundCount >= 2) {
+          document.getElementById('scan-badge-status').textContent = `${engineUsed}: Extracted ${foundCount}/4 Values`;
+          showToast(`Extracted ${kcal} kcal • ${p}g P • ${c}g C • ${f}g F`);
+        } else {
+          document.getElementById('scan-badge-status').textContent = 'Photo Loaded — Tap or Adjust Numbers Below';
+          showToast('Photo loaded — verify or adjust numbers');
         }
-        document.getElementById('scan-badge-status').textContent = 'Photo Ready — Enter or Adjust Macros';
+      } catch (err) {
+        document.getElementById('scan-badge-status').textContent = 'Photo Loaded — Enter Numbers Below';
+        highlightScanMacroBoxes();
         updateScanPortionPreview();
-        showToast('Photo loaded — verify numbers below');
+        showToast('Photo loaded — enter numbers below');
       } finally {
         overlay.classList.add('hidden');
         event.target.value = '';
@@ -2363,7 +2541,6 @@ service cloud.firestore {
 
       if (scannedPhotoDataUrl && scannedPhotoDataUrl.startsWith('data:image')) {
         await savePhotoIDB(newId, scannedPhotoDataUrl);
-        // Generate lightweight thumbnail so saved items persist cleanly across cloud devices
         try {
           const img = new Image();
           img.src = scannedPhotoDataUrl;
@@ -3331,6 +3508,7 @@ service cloud.firestore {
 
       renderDashboard();
       setCatalogViewMode(state.catalogView || 'grid');
+      onPackSizeChanged();
       updateScanPortionPreview();
 
       document.querySelectorAll('.split-pill').forEach(btn => {
@@ -3377,9 +3555,12 @@ service cloud.firestore {
       stepScanMacro,
       onScanMacroEdited,
       recalculateAtwaterCalories,
+      clearScannerFields,
+      onPackSizeChanged,
       setScanPortionAmount,
       setScanPortionToPack,
       stepScanPortion,
+      onManualPortionInput,
       updateScanPortionPreview,
       runDemoRussianMilkScan,
       handleScanImageUpload,
